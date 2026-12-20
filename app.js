@@ -1,0 +1,836 @@
+(function () {
+  var D = window.CLUBNIKA_GUIDE_DATA;
+  if (!D) return;
+
+  var state = {
+    tab: resolveTabFromHash(),
+    docGroup: 'all',
+    mcpClient: 'chatgpt',
+    livePreviews: loadBool('clubnika-guide:live-previews', true),
+    highlightDocId: '',
+  };
+
+  var toastTimer = null;
+  var previewObservers = [];
+
+  function loadBool(key, fallback) {
+    try {
+      var val = localStorage.getItem(key);
+      if (val === '1') return true;
+      if (val === '0') return false;
+    } catch (e) {}
+    return fallback;
+  }
+
+  function saveBool(key, val) {
+    try {
+      localStorage.setItem(key, val ? '1' : '0');
+    } catch (e) {}
+  }
+
+  function resolveTabFromHash() {
+    var raw = (location.hash || '').replace(/^#/, '').split('?')[0];
+    var valid = D.TABS.some(function (t) { return t.id === raw; });
+    return valid ? raw : 'map';
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function norm(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function showToast(message) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+    }, 2800);
+  }
+
+  function copyText(text, successMessage) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { showToast(successMessage || 'Скопировано в буфер обмена'); },
+        function () { fallbackCopy(text, successMessage); }
+      );
+    } else {
+      fallbackCopy(text, successMessage);
+    }
+  }
+
+  function fallbackCopy(text, successMessage) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMessage || 'Скопировано в буфер обмена');
+    } catch (e) {
+      showToast('Не удалось скопировать автоматически — выделите текст вручную');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function downloadSkillFile() {
+    var blob = new Blob([D.LUBOCHKA_SKILL_TEXT], { type: 'text/markdown;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'clubnika-lubochka-skill.md';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showToast('Файл clubnika-lubochka-skill.md скачан');
+  }
+
+  function cleanupPreviewObservers() {
+    previewObservers.forEach(function (cleanup) { cleanup(); });
+    previewObservers = [];
+  }
+
+  /* ==================== THEME ==================== */
+
+  function updateThemeButton() {
+    var btn = document.getElementById('themeToggleBtn');
+    if (!btn) return;
+    var isLight = document.documentElement.dataset.theme === 'light';
+    btn.textContent = isLight ? '🌙 Тёмная' : '☀️ Светлая';
+  }
+
+  function toggleTheme() {
+    var isLight = document.documentElement.dataset.theme === 'light';
+    var next = isLight ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('clubnika-guide:theme', next); } catch (e) {}
+    updateThemeButton();
+  }
+
+  /* ==================== TABS ==================== */
+
+  function renderTabs() {
+    var root = document.getElementById('mainTabs');
+    if (!root) return;
+    root.innerHTML = D.TABS.map(function (t) {
+      var active = state.tab === t.id;
+      return (
+        '<button type="button" role="tab" class="tab-btn' + (active ? ' active' : '') + '"' +
+        ' aria-selected="' + (active ? 'true' : 'false') + '" data-tab="' + esc(t.id) + '">' +
+        '<span aria-hidden="true">' + t.icon + '</span>' +
+        '<span>' + esc(t.label) + '</span>' +
+        (t.badge ? '<span class="tab-badge">' + esc(t.badge) + '</span>' : '') +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function selectTab(nextTab, opts) {
+    opts = opts || {};
+    state.tab = nextTab;
+    if (opts.highlightDocId !== undefined) {
+      state.highlightDocId = opts.highlightDocId;
+    } else if (nextTab !== 'docs') {
+      state.highlightDocId = '';
+    }
+    if (!opts.skipHash && location.hash !== '#' + nextTab) {
+      history.replaceState(null, '', '#' + nextTab);
+    }
+    renderTabs();
+    renderView();
+    if (opts.scrollTop !== false) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  /* ==================== GLOBAL SEARCH ==================== */
+
+  function renderSearchResults(query) {
+    var box = document.getElementById('searchResults');
+    var clearBtn = document.getElementById('searchClearBtn');
+    if (!box) return;
+
+    var q = norm(query);
+    if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+    if (!q) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    var terms = q.split(' ').filter(Boolean);
+    var hits = [];
+
+    D.DOCUMENTS.forEach(function (doc) {
+      var hay = norm([doc.title, doc.id, doc.studioPath, doc.sitePath, doc.desc, doc.gotcha, doc.keywords].join(' '));
+      if (terms.every(function (t) { return hay.indexOf(t) !== -1; })) {
+        hits.push(doc);
+      }
+    });
+
+    if (!hits.length) {
+      box.innerHTML =
+        '<div class="search-results-head"><span>Ничего не нашлось по запросу «' + esc(query) + '»</span></div>' +
+        '<p class="muted" style="margin:0;font-size:13.5px">Попробуйте другие слова: <code>цены</code>, <code>премьера</code>, <code>расписание</code>, <code>репертуар</code>, <code>галерея</code>, <code>tiktok</code>, <code>подвал</code>.</p>';
+      box.classList.remove('hidden');
+      return;
+    }
+
+    var groupLabels = { page: 'Страница', block: 'Общий блок', collection: 'Коллекция' };
+    var groupClass = { page: 'is-page', block: 'is-block', collection: 'is-collection' };
+
+    box.innerHTML =
+      '<div class="search-results-head">' +
+      '<span>Найдено документов: <strong>' + hits.length + '</strong></span>' +
+      '<button type="button" class="ghost-btn btn-sm" id="closeSearchHitsBtn">Скрыть</button>' +
+      '</div>' +
+      '<div class="search-result-list">' +
+      hits.slice(0, 8).map(function (doc) {
+        return (
+          '<div class="search-hit">' +
+          '<div class="search-hit-top">' +
+          '<strong>' + esc(doc.title) + '</strong>' +
+          '<span class="pill ' + groupClass[doc.group] + '">' + groupLabels[doc.group] + '</span>' +
+          '</div>' +
+          '<div class="search-hit-meta"><code>' + esc(doc.id) + '</code> · ' + esc(doc.studioPath) + '</div>' +
+          '<p>' + esc(doc.desc) + '</p>' +
+          '<div class="card-actions" style="margin-top:4px">' +
+          '<a class="btn btn-sm" href="' + esc(doc.url) + '" target="_blank" rel="noopener noreferrer">Открыть в Studio ↗</a>' +
+          '<button type="button" class="ghost-btn btn-sm" data-jump-doc="' + esc(doc.id) + '">Подробнее</button>' +
+          '</div>' +
+          '</div>'
+        );
+      }).join('') +
+      '</div>';
+    box.classList.remove('hidden');
+  }
+
+  /* ==================== VIEW 1: SITE MAP ==================== */
+
+  function renderMapView() {
+    var quickHtml =
+      '<div class="quick-tasks">' +
+      '<div class="quick-tasks-label">Частые задачи — нажмите, чтобы сразу открыть нужный документ в Sanity Studio</div>' +
+      '<div class="chip-row">' +
+      D.QUICK_TASKS.map(function (t) {
+        return (
+          '<a class="task-chip" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(t.hint) + '">' +
+          '<span>' + esc(t.label) + '</span>' +
+          '<span aria-hidden="true">↗</span>' +
+          '</a>'
+        );
+      }).join('') +
+      '</div>' +
+      '</div>';
+
+    var cardsHtml =
+      '<div class="pages-grid">' +
+      D.SITE_CARDS.map(function (card) {
+        var liveUrl = D.CONFIG.siteUrl + card.path;
+        var hasPreview = state.livePreviews && !card.noLivePreview;
+
+        return (
+          '<article class="page-card" data-card-id="' + esc(card.id) + '">' +
+          '<div class="shot-frame" ' + (hasPreview ? 'data-preview-url="' + esc(liveUrl) + '"' : '') + '>' +
+          '<span class="shot-path">' + esc(card.path) + '</span>' +
+          '<div class="shot-skeleton">' +
+          '<span class="shot-skeleton-icon" aria-hidden="true">' + card.icon + '</span>' +
+          '<strong>' + esc(card.title) + '</strong>' +
+          '<span>' + (hasPreview ? 'Загружается живое превью…' : 'Откройте документ в Sanity Studio') + '</span>' +
+          '</div>' +
+          '<a class="shot-overlay" href="' + esc(card.primary.url) + '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="shot-pill">Открыть в Studio ↗</span>' +
+          '</a>' +
+          '</div>' +
+          '<div class="page-body">' +
+          '<div class="page-head">' +
+          '<h3>' + esc(card.title) + '</h3>' +
+          (!card.noLivePreview
+            ? '<a class="live-link" href="' + esc(liveUrl) + '" target="_blank" rel="noopener noreferrer">На сайте ↗</a>'
+            : '<span class="live-link">Весь сайт</span>') +
+          '</div>' +
+          '<p class="page-desc">' + esc(card.summary) + '</p>' +
+          '<p class="studio-path"><strong>В Studio:</strong> ' + esc(card.studioPath) + '</p>' +
+          '<div class="page-actions">' +
+          '<a class="btn btn-sm" href="' + esc(card.primary.url) + '" target="_blank" rel="noopener noreferrer">' + esc(card.primary.label) + ' ↗</a>' +
+          card.extras.map(function (ex) {
+            return (
+              '<a class="ghost-btn btn-sm" href="' + esc(ex.url) + '" target="_blank" rel="noopener noreferrer">' +
+              esc(ex.label) + (ex.externalSite ? '' : ' ↗') +
+              '</a>'
+            );
+          }).join('') +
+          '</div>' +
+          '</div>' +
+          '</article>'
+        );
+      }).join('') +
+      '</div>';
+
+    return (
+      '<div class="hero">' +
+      '<div>' +
+      '<h1>Интерактивная карта сайта «Клубники»</h1>' +
+      '<p>Выбирайте нужную страницу по внешнему виду и жмите кнопку — сразу откроется нужный документ или список в Sanity Studio.</p>' +
+      '</div>' +
+      '<div class="hero-controls">' +
+      '<button type="button" class="ghost-btn btn-sm' + (state.livePreviews ? ' active' : '') + '" id="togglePreviewsBtn">' +
+      (state.livePreviews ? '👁 Живые превью: вкл' : '👁 Живые превью: выкл') +
+      '</button>' +
+      '<button type="button" class="ghost-btn btn-sm" data-goto-tab="mcp">Настроить Любочку (MCP) →</button>' +
+      '</div>' +
+      '</div>' +
+      quickHtml +
+      cardsHtml
+    );
+  }
+
+  function mountLivePreviews() {
+    if (!state.livePreviews) return;
+    var frames = document.querySelectorAll('.shot-frame[data-preview-url]');
+    if (!frames.length) return;
+
+    function attachIframe(frame) {
+      if (frame.dataset.mounted === '1') return;
+      frame.dataset.mounted = '1';
+      var url = frame.getAttribute('data-preview-url');
+      var iframe = document.createElement('iframe');
+      iframe.className = 'shot-iframe';
+      iframe.src = url;
+      iframe.loading = 'lazy';
+      iframe.tabIndex = -1;
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.title = 'Превью страницы';
+      iframe.addEventListener('load', function () {
+        iframe.classList.add('is-loaded');
+      });
+
+      function updateScale() {
+        var w = frame.clientWidth || 320;
+        iframe.style.transform = 'scale(' + (w / 1280) + ')';
+      }
+
+      frame.insertBefore(iframe, frame.querySelector('.shot-overlay'));
+      updateScale();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        var ro = new ResizeObserver(updateScale);
+        ro.observe(frame);
+        previewObservers.push(function () { ro.disconnect(); });
+      } else {
+        window.addEventListener('resize', updateScale);
+        previewObservers.push(function () { window.removeEventListener('resize', updateScale); });
+      }
+    }
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      var io = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              attachIframe(entry.target);
+              io.unobserve(entry.target);
+            }
+          });
+        },
+        { rootMargin: '180px 0px' }
+      );
+      frames.forEach(function (f) { io.observe(f); });
+      previewObservers.push(function () { io.disconnect(); });
+    } else {
+      frames.forEach(attachIframe);
+    }
+  }
+
+  /* ==================== VIEW 2: HOW SANITY WORKS ==================== */
+
+  function renderSanityView() {
+    return (
+      '<div class="hero">' +
+      '<div>' +
+      '<h1>Как работает Sanity и как не сломать сайт</h1>' +
+      '<p>Sanity Studio — единая база контента сайта. Все тексты, фото, новости, релизы и репертуар живут здесь. Сайт автоматически пересобирается после каждой публикации.</p>' +
+      '</div>' +
+      '<div class="hero-controls">' +
+      '<a class="btn btn-sm" href="' + esc(D.CONFIG.studioUrl) + '" target="_blank" rel="noopener noreferrer">Открыть Sanity Studio ↗</a>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="flow-grid">' +
+      '<div class="flow-step">' +
+      '<span class="step-num">1</span>' +
+      '<h3>Открываете документ</h3>' +
+      '<p>Через «Карту сайта» здесь или через левое меню папок в Sanity Studio.</p>' +
+      '</div>' +
+      '<div class="flow-step">' +
+      '<span class="step-num">2</span>' +
+      '<h3>Редактируете (Draft)</h3>' +
+      '<p>Любой ввод текста автоматически сохраняется в черновик. Живой сайт при этом ещё не меняется.</p>' +
+      '</div>' +
+      '<div class="flow-step">' +
+      '<span class="step-num">3</span>' +
+      '<h3>Проверяете и жмёте Publish</h3>' +
+      '<p>Вкладка «Предпросмотр» в документе покажет страницу. Когда всё готово — нажмите зелёную кнопку <strong>Publish</strong> внизу справа.</p>' +
+      '</div>' +
+      '<div class="flow-step">' +
+      '<span class="step-num">4</span>' +
+      '<h3>Сайт обновляется сам</h3>' +
+      '<p>После Publish запускается автосборка на GitHub Actions. Обычно правка появляется на сайте через <strong>1–2 минуты</strong>.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="callout is-ok">' +
+      '<strong>Не бойтесь ошибиться:</strong> в правом верхнем углу любого документа в Sanity Studio есть кнопка истории (<strong>Review changes / History</strong>). В ней видно, кто и когда менял каждое поле, и любую правку можно откатить назад в пару кликов.' +
+      '</div>' +
+
+      '<h2 class="section-title">Как устроена база: два типа документов</h2>' +
+      '<div class="grid-2">' +
+      '<div class="card">' +
+      '<h3>19 синглтонов (страницы и общие блоки)</h3>' +
+      '<p class="muted">14 настроек страниц + 5 общих блоков и настроек сайта (<code>siteSettings</code>, <code>blockLive</code>, <code>blockPlatformLinks</code>, <code>blockTvCard</code>, <code>blockOriginalsCard</code>).</p>' +
+      '<ul>' +
+      '<li>У каждого такого документа строго один экземпляр на весь сайт.</li>' +
+      '<li>Их <strong>нельзя удалять и дублировать</strong> (в Studio эти кнопки скрыты для защиты).</li>' +
+      '<li>Внутри карточки документа поля разбиты на вкладки: «Шапка страницы», «Общие блоки», «SEO и репосты» и т. д.</li>' +
+      '</ul>' +
+      '<div class="card-actions">' +
+      '<button type="button" class="ghost-btn btn-sm" data-goto-docs="page">Посмотреть 14 страниц →</button>' +
+      '<button type="button" class="ghost-btn btn-sm" data-goto-docs="block">Посмотреть 5 блоков →</button>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+      '<h3>6 коллекций (списки карточек)</h3>' +
+      '<p class="muted">Списки однотипных записей, которые можно свободно добавлять, редактировать и скрывать.</p>' +
+      '<ul>' +
+      '<li><code>release</code> — авторские песни Ники (обложка, аудио, площадки, премьера).</li>' +
+      '<li><code>shortVideo</code> — короткие ролики YouTube Shorts, VK Клипы и TikTok.</li>' +
+      '<li><code>songPage</code> — SEO-страницы переводов и каверов.</li>' +
+      '<li><code>news</code> — новости сайта, ВК, Telegram и YouTube.</li>' +
+      '<li><code>repertoireArtist</code> — исполнители и их песни для заказа.</li>' +
+      '<li><code>streamMoment</code> — весёлые и трогательные моменты эфиров.</li>' +
+      '</ul>' +
+      '<div class="card-actions">' +
+      '<button type="button" class="ghost-btn btn-sm" data-goto-docs="collection">Все 6 коллекций →</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+
+      '<h2 class="section-title">5 важных правил, которые экономят время</h2>' +
+      '<div class="grid-2">' +
+      '<div class="card">' +
+      '<h3>1. Двойной выключатель баннера премьеры</h3>' +
+      '<p>Баннер премьеры показывается на странице только тогда, когда включены <strong>оба</strong> переключателя: глобальный рубильник <code>showPremiereGlobally</code> в «Общих настройках сайта» и галочка «Анонс премьеры» во вкладке «Общие блоки» самой страницы.</p>' +
+      '</div>' +
+      '<div class="card">' +
+      '<h3>2. Ровно одна активная премьера</h3>' +
+      '<p>В «Списке авторских» (<code>release</code>) галочка «Текущая премьера сайта» (<code>isFeatured</code>) должна стоять только у <strong>одной</strong> песни. Перед включением новой снимите её у прежней и опубликуйте оба документа.</p>' +
+      '</div>' +
+      '<div class="card">' +
+      '<h3>3. Запрещённые короткие ссылки (shortSlug)</h3>' +
+      '<p>Для авторской песни можно задать короткий адрес (например <code>/okayannaya/</code>), но нельзя использовать системные имена разделов: <code>about</code>, <code>data</code>, <code>moments</code>, <code>news</code>, <code>originals</code>, <code>release</code>, <code>signs</code>, <code>songs</code>, <code>streams</code>, <code>support</code>, <code>videos</code>, <code>video-player</code>, <code>music</code>, <code>index</code>, <code>404</code>.</p>' +
+      '</div>' +
+      '<div class="card">' +
+      '<h3>4. Репертуар без дублей</h3>' +
+      '<p>В <code>repertoireArtist</code> действует правило <strong>1 карточка = 1 исполнитель</strong>. Прежде чем создавать нового исполнителя, проверьте поиском вверху списка, нет ли его уже в базе (с учётом «е/ё»). Авторские песни добавляются в <code>release</code>, а не сюда.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="callout is-warn">' +
+      '<strong>5. Если правка не появилась на сайте — проверьте 4 пункта:</strong>' +
+      '<ol style="margin:8px 0 0;padding-left:20px">' +
+      '<li>Нажата ли зелёная кнопка <strong>Publish</strong> (если внизу есть статус <em>Draft</em> — изменение ещё в черновике).</li>' +
+      '<li>Прошло ли 1–2 минуты на сборку сайта (индикатор сборки виден прямо в верхней панели Sanity Studio).</li>' +
+      '<li>Включены ли нужные галочки в блоках страницы и в <code>siteSettings</code>.</li>' +
+      '<li>Обновите страницу сайта без кэша: <strong>Ctrl + Shift + R</strong> (или откройте в режиме инкогнито на телефоне).</li>' +
+      '</ol>' +
+      '</div>'
+    );
+  }
+
+  /* ==================== VIEW 3: ALL DOCUMENTS ==================== */
+
+  function renderDocsView() {
+    var counts = {
+      all: D.DOCUMENTS.length,
+      page: D.DOCUMENTS.filter(function (d) { return d.group === 'page'; }).length,
+      block: D.DOCUMENTS.filter(function (d) { return d.group === 'block'; }).length,
+      collection: D.DOCUMENTS.filter(function (d) { return d.group === 'collection'; }).length,
+    };
+
+    var filters = [
+      { id: 'all', label: 'Все (' + counts.all + ')' },
+      { id: 'page', label: 'Страницы (' + counts.page + ')' },
+      { id: 'block', label: 'Общие блоки (' + counts.block + ')' },
+      { id: 'collection', label: 'Коллекции (' + counts.collection + ')' },
+    ];
+
+    var list = D.DOCUMENTS.filter(function (d) {
+      return state.docGroup === 'all' || d.group === state.docGroup;
+    });
+
+    var groupLabels = { page: 'Страница · синглтон', block: 'Общий блок · синглтон', collection: 'Коллекция · список' };
+    var groupClass = { page: 'is-page', block: 'is-block', collection: 'is-collection' };
+
+    return (
+      '<div class="hero">' +
+      '<div>' +
+      '<h1>Полный справочник документов Sanity</h1>' +
+      '<p>Все 19 синглтонов и 6 коллекций датасета <code>' + esc(D.CONFIG.projectId) + ' / ' + esc(D.CONFIG.dataset) + '</code> с точным расположением в меню Sanity Studio.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="filter-bar" role="tablist" aria-label="Фильтр типов документов">' +
+      filters.map(function (f) {
+        var active = state.docGroup === f.id;
+        return (
+          '<button type="button" class="ghost-btn btn-sm' + (active ? ' active' : '') + '" data-doc-filter="' + esc(f.id) + '">' +
+          esc(f.label) +
+          '</button>'
+        );
+      }).join('') +
+      '</div>' +
+
+      '<div class="docs-grid">' +
+      list.map(function (doc) {
+        var isHl = state.highlightDocId === doc.id;
+        return (
+          '<article class="doc-card' + (isHl ? ' is-highlight' : '') + '" id="doc-' + esc(doc.id) + '">' +
+          '<div class="doc-top">' +
+          '<h3>' + esc(doc.title) + '</h3>' +
+          '<span class="pill ' + groupClass[doc.group] + '">' + groupLabels[doc.group] + '</span>' +
+          '</div>' +
+          '<div class="doc-meta">' +
+          '<code>' + esc(doc.id) + '</code>' +
+          '<span>· ' + esc(doc.sitePath) + '</span>' +
+          '</div>' +
+          '<p class="studio-path"><strong>Путь в Studio:</strong> ' + esc(doc.studioPath) + '</p>' +
+          '<p class="doc-desc">' + esc(doc.desc) + '</p>' +
+          (doc.gotcha ? '<p class="doc-gotcha"><strong>Важно:</strong> ' + esc(doc.gotcha) + '</p>' : '') +
+          '<div class="doc-foot">' +
+          '<a class="btn btn-sm" href="' + esc(doc.url) + '" target="_blank" rel="noopener noreferrer">Открыть в Studio ↗</a>' +
+          '<button type="button" class="ghost-btn btn-sm" data-copy-id="' + esc(doc.id) + '">Скопировать ID</button>' +
+          '</div>' +
+          '</article>'
+        );
+      }).join('') +
+      '</div>'
+    );
+  }
+
+  /* ==================== VIEW 4: LUBOCHKA, MCP & SKILL ==================== */
+
+  function renderMcpView() {
+    var activeClient =
+      D.MCP_CLIENTS.find(function (c) { return c.id === state.mcpClient; }) || D.MCP_CLIENTS[0];
+
+    return (
+      '<div class="hero">' +
+      '<div>' +
+      '<h1>Любочка, Sanity MCP и командный навык</h1>' +
+      '<p>Как дать Любочке (ChatGPT) или другому ИИ безопасный доступ к базе сайта: чтобы она сама проверяла страницы, находила дубли и собирала черновики, но ничего не публиковала без вашего взгляда.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<h2 class="section-title" style="margin-top:4px">Зачем вообще нужен MCP?</h2>' +
+      '<div class="grid-3">' +
+      '<div class="card">' +
+      '<h3>Обычный чат (без MCP)</h3>' +
+      '<p class="muted">Любочка не видит сайт — приходится копировать тексты руками туда-сюда. Она не знает, какие песни уже есть в репертуаре, и может перепутать поле или название.</p>' +
+      '</div>' +
+      '<div class="card">' +
+      '<h3>С подключённым Sanity MCP</h3>' +
+      '<p class="muted">Любочка сама читает актуальные страницы и черновики, проверяет опечатки, добавляет песни в репертуар без дублей и готовит черновики новостей, релизов и моментов.</p>' +
+      '</div>' +
+      '<div class="card">' +
+      '<h3>Безопасность через навык</h3>' +
+      '<p class="muted">Навык запрещает Любочке нажимать Publish и удалять страницы. После правки она показывает сводку <strong>«Было → Стало»</strong> и даёт прямую ссылку на черновик в Studio.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<h2 class="section-title">Шаг 1. Доступ в Sanity (делается один раз)</h2>' +
+      '<div class="card">' +
+      '<p>Перед подключением MCP у вашего аккаунта должен быть доступ к проекту Sanity <code>' + esc(D.CONFIG.projectId) + '</code> (датасет <code>' + esc(D.CONFIG.dataset) + '</code>, роль <strong>Editor</strong>).</p>' +
+      '<ol>' +
+      '<li>Примите приглашение от администратора на почту и один раз войдите в <a href="' + esc(D.CONFIG.studioUrl) + '" target="_blank" rel="noopener noreferrer">Sanity Studio ↗</a>.</li>' +
+      '<li>Запомните способ входа (Google, GitHub или email) — именно им нужно будет авторизоваться при подключении MCP.</li>' +
+      '</ol>' +
+      '</div>' +
+
+      '<h2 class="section-title">Шаг 2. Подключить официальный Sanity MCP</h2>' +
+      '<div class="card">' +
+      '<p>Адрес официального сервера Sanity MCP (одинаковый для ChatGPT, Claude, Gemini и Cursor):</p>' +
+      '<div class="copy-bar">' +
+      '<code>' + esc(D.CONFIG.mcpUrl) + '</code>' +
+      '<button type="button" class="btn btn-sm" id="copyMcpUrlBtn">Скопировать адрес MCP</button>' +
+      '</div>' +
+
+      '<div class="client-tabs" role="tablist" aria-label="Выбор ИИ-клиента">' +
+      D.MCP_CLIENTS.map(function (c) {
+        var active = c.id === activeClient.id;
+        return (
+          '<button type="button" role="tab" aria-selected="' + (active ? 'true' : 'false') + '"' +
+          ' class="ghost-btn btn-sm' + (active ? ' active' : '') + '" data-mcp-client="' + esc(c.id) + '">' +
+          esc(c.label) +
+          '</button>'
+        );
+      }).join('') +
+      '</div>' +
+
+      '<ol>' +
+      activeClient.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
+      '</ol>' +
+      (activeClient.tip ? '<div class="callout is-ok" style="margin-bottom:0">' + activeClient.tip + '</div>' : '') +
+      (activeClient.code
+        ? '<pre class="code-block">' + esc(activeClient.code) + '</pre>' +
+          '<div class="card-actions"><button type="button" class="ghost-btn btn-sm" id="copyClientCodeBtn">Скопировать JSON-конфиг</button></div>'
+        : '') +
+      '</div>' +
+
+      '<h2 class="section-title">Шаг 3. Установить командный навык для Любочки</h2>' +
+      '<div class="card">' +
+      '<p><strong>Почему одного MCP недостаточно:</strong> MCP даёт доступ к инструментам Sanity, но сам по себе не знает, какой проект наш (<code>' + esc(D.CONFIG.projectId) + '</code>), какие 19 страниц нельзя удалять, и что публиковать без проверки нельзя. <strong>Навык</strong> — это готовые правила, которые делают работу точной и безопасной, сохраняя живой стиль общения Любочки.</p>' +
+      '<div class="card-actions">' +
+      '<button type="button" class="btn btn-lg" id="copySkillBtn">📋 Скопировать навык для Любочки</button>' +
+      '<button type="button" class="ghost-btn" id="downloadSkillBtn">⬇ Скачать файлом (.md)</button>' +
+      '</div>' +
+      '<p class="muted" style="margin-top:11px;font-size:13px">Куда вставить в ChatGPT: откройте проект <strong>«Сайт Клубники»</strong> (или настройки Custom GPT Любочки) → <strong>Инструкции</strong> → вставьте скопированный текст и сохраните.</p>' +
+      '<details class="skill-preview">' +
+      '<summary>Посмотреть полный текст навыка</summary>' +
+      '<pre>' + esc(D.LUBOCHKA_SKILL_TEXT) + '</pre>' +
+      '</details>' +
+      '</div>' +
+
+      '<h2 class="section-title">Шаг 4. Проверить подключение в 1 клик</h2>' +
+      '<div class="card">' +
+      '<p>Отправьте Любочке этот безопасный тестовый запрос (строго режим чтения). Если она назовёт точные цифры репертуара, текущую премьеру и список черновиков — всё настроено идеально:</p>' +
+      '<div class="prompt-card">' +
+      '<p class="prompt-quote">«' + esc(D.TEST_PROMPT) + '»</p>' +
+      '<div><button type="button" class="btn btn-sm" id="copyTestPromptBtn">Скопировать тестовый запрос</button></div>' +
+      '</div>' +
+
+      '<h3 style="margin-top:18px">О чём можно просить Любочку каждый день</h3>' +
+      '<div class="examples-list">' +
+      D.EXAMPLE_PROMPTS.map(function (ex, idx) {
+        return (
+          '<div class="prompt-card">' +
+          '<strong style="font-size:13.5px">' + esc(ex.title) + '</strong>' +
+          '<p class="prompt-quote">«' + esc(ex.text) + '»</p>' +
+          '<div><button type="button" class="ghost-btn btn-sm" data-copy-example="' + idx + '">Скопировать</button></div>' +
+          '</div>'
+        );
+      }).join('') +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  /* ==================== RENDER CONTROLLER ==================== */
+
+  function renderView() {
+    cleanupPreviewObservers();
+    var root = document.getElementById('viewRoot');
+    if (!root) return;
+
+    if (state.tab === 'map') {
+      root.innerHTML = renderMapView();
+      mountLivePreviews();
+    } else if (state.tab === 'sanity') {
+      root.innerHTML = renderSanityView();
+    } else if (state.tab === 'docs') {
+      root.innerHTML = renderDocsView();
+      if (state.highlightDocId) {
+        var target = document.getElementById('doc-' + state.highlightDocId);
+        if (target) {
+          setTimeout(function () {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 50);
+        }
+      }
+    } else if (state.tab === 'mcp') {
+      root.innerHTML = renderMcpView();
+    }
+  }
+
+  /* ==================== EVENTS & INIT ==================== */
+
+  function init() {
+    var studioTop = document.getElementById('studioTopLink');
+    var siteTop = document.getElementById('siteTopLink');
+    var footerProject = document.getElementById('footerProject');
+    if (studioTop) studioTop.href = D.CONFIG.studioUrl + '/';
+    if (siteTop) siteTop.href = D.CONFIG.siteUrl + '/';
+    if (footerProject) footerProject.textContent = D.CONFIG.projectId + ' / ' + D.CONFIG.dataset;
+
+    updateThemeButton();
+    renderTabs();
+    renderView();
+
+    var themeBtn = document.getElementById('themeToggleBtn');
+    if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+
+    var brandLink = document.getElementById('brandHomeLink');
+    if (brandLink) {
+      brandLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        selectTab('map');
+      });
+    }
+
+    var searchInput = document.getElementById('globalSearch');
+    var searchClear = document.getElementById('searchClearBtn');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        renderSearchResults(searchInput.value);
+      });
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          searchInput.value = '';
+          renderSearchResults('');
+        }
+      });
+    }
+    if (searchClear) {
+      searchClear.addEventListener('click', function () {
+        if (searchInput) {
+          searchInput.value = '';
+          searchInput.focus();
+        }
+        renderSearchResults('');
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var tabBtn = e.target.closest('[data-tab]');
+      if (tabBtn) {
+        selectTab(tabBtn.getAttribute('data-tab'));
+        return;
+      }
+
+      var gotoTab = e.target.closest('[data-goto-tab]');
+      if (gotoTab) {
+        selectTab(gotoTab.getAttribute('data-goto-tab'));
+        return;
+      }
+
+      var gotoDocs = e.target.closest('[data-goto-docs]');
+      if (gotoDocs) {
+        state.docGroup = gotoDocs.getAttribute('data-goto-docs');
+        selectTab('docs');
+        return;
+      }
+
+      var jumpDoc = e.target.closest('[data-jump-doc]');
+      if (jumpDoc) {
+        var docId = jumpDoc.getAttribute('data-jump-doc');
+        state.docGroup = 'all';
+        if (searchInput) searchInput.value = '';
+        renderSearchResults('');
+        selectTab('docs', { highlightDocId: docId, scrollTop: false });
+        return;
+      }
+
+      if (e.target.closest('#closeSearchHitsBtn')) {
+        if (searchInput) searchInput.value = '';
+        renderSearchResults('');
+        return;
+      }
+
+      if (e.target.closest('#togglePreviewsBtn')) {
+        state.livePreviews = !state.livePreviews;
+        saveBool('clubnika-guide:live-previews', state.livePreviews);
+        renderView();
+        showToast(state.livePreviews ? 'Живые превью включены' : 'Живые превью отключены');
+        return;
+      }
+
+      var docFilter = e.target.closest('[data-doc-filter]');
+      if (docFilter) {
+        state.docGroup = docFilter.getAttribute('data-doc-filter');
+        state.highlightDocId = '';
+        renderView();
+        return;
+      }
+
+      var copyIdBtn = e.target.closest('[data-copy-id]');
+      if (copyIdBtn) {
+        var id = copyIdBtn.getAttribute('data-copy-id');
+        copyText(id, 'ID «' + id + '» скопирован');
+        return;
+      }
+
+      var mcpClientBtn = e.target.closest('[data-mcp-client]');
+      if (mcpClientBtn) {
+        state.mcpClient = mcpClientBtn.getAttribute('data-mcp-client');
+        renderView();
+        return;
+      }
+
+      if (e.target.closest('#copyMcpUrlBtn')) {
+        copyText(D.CONFIG.mcpUrl, 'Адрес Sanity MCP скопирован');
+        return;
+      }
+
+      if (e.target.closest('#copyClientCodeBtn')) {
+        var client = D.MCP_CLIENTS.find(function (c) { return c.id === state.mcpClient; });
+        if (client && client.code) {
+          copyText(client.code, 'JSON-конфиг скопирован');
+        }
+        return;
+      }
+
+      if (e.target.closest('#copySkillBtn')) {
+        copyText(D.LUBOCHKA_SKILL_TEXT, 'Навык для Любочки скопирован!');
+        return;
+      }
+
+      if (e.target.closest('#downloadSkillBtn')) {
+        downloadSkillFile();
+        return;
+      }
+
+      if (e.target.closest('#copyTestPromptBtn')) {
+        copyText(D.TEST_PROMPT, 'Тестовый запрос скопирован');
+        return;
+      }
+
+      var exBtn = e.target.closest('[data-copy-example]');
+      if (exBtn) {
+        var idx = Number(exBtn.getAttribute('data-copy-example'));
+        var item = D.EXAMPLE_PROMPTS[idx];
+        if (item) copyText(item.text, 'Пример запроса скопирован');
+      }
+    });
+
+    window.addEventListener('hashchange', function () {
+      var next = resolveTabFromHash();
+      if (next !== state.tab) {
+        selectTab(next, { skipHash: true, scrollTop: false });
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
