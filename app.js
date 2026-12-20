@@ -39,8 +39,7 @@
   }
 
   function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: reduce)').matches) ||
-      Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   function scrollTopGracefully() {
