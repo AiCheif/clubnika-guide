@@ -331,7 +331,7 @@
     var previewNoteHtml =
       '<p class="preview-note">' +
       '<strong>Что показывают карточки ниже:</strong> опубликованный рабочий сайт. ' +
-      'Неопубликованный черновик (Draft) можно увидеть внутри Sanity Studio во вкладке <strong>«Предпросмотр»</strong> (доступна на страницах-синглтонах и общих блоках).' +
+      'Неопубликованный черновик (Draft) можно увидеть внутри Sanity Studio во вкладке <strong>«Предпросмотр»</strong> (доступна на страницах-синглтонах, общих блоках, а также в коллекциях <code>release</code>, <code>songPage</code> и <code>news</code>).' +
       '</p>';
 
     var cardsHtml =
@@ -421,10 +421,10 @@
       var failTimer = setTimeout(function () {
         if (loaded) return;
         if (skeletonMsg) {
-          skeletonMsg.textContent = 'Превью недоступно в окне — откройте страницу по ссылке «На сайте ↗»';
+          skeletonMsg.textContent = 'Превью долго загружается или недоступно в окне — откройте страницу по ссылке «На сайте ↗»';
         }
         if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-      }, 6500);
+      }, 12000);
       previewObservers.push(function () { clearTimeout(failTimer); });
 
       iframe.addEventListener('load', function () {
@@ -493,7 +493,7 @@
       '<div class="hero">' +
       '<div>' +
       '<h1>Как работает Sanity и как не сломать сайт</h1>' +
-      '<p>Sanity Studio — единая база контента сайта. Важно различать два события: <strong>«Опубликовано в Sanity»</strong> и <strong>«Сайт обновился»</strong> — между ними проходит сборка сайта.</p>' +
+      '<p>Sanity Studio — единая база контента сайта. Важно различать два события: <strong>«Опубликовано в Sanity»</strong> и <strong>«Сайт обновился»</strong> — между ними проходит автоматическая сборка.</p>' +
       '</div>' +
       '<div class="hero-controls">' +
       '<a class="btn btn-sm" href="' + esc(D.CONFIG.studioUrl) + '" target="_blank" rel="noopener noreferrer">Открыть Sanity Studio ↗</a>' +
@@ -504,7 +504,7 @@
       '<div class="flow-step">' +
       '<span class="step-num">1</span>' +
       '<h3>Черновик (Draft)</h3>' +
-      '<p>Любая правка в Studio сохраняется автоматически как черновик. На живом сайте ничего не меняется. Черновик можно посмотреть во вкладке <strong>«Предпросмотр»</strong> (есть на синглтонах страниц и общих блоках).</p>' +
+      '<p>Любая правка в Studio сохраняется автоматически как черновик. На живом сайте ничего не меняется. Черновик можно посмотреть во вкладке <strong>«Предпросмотр»</strong> (есть на синглтонах страниц, общих блоках и в коллекциях <code>release</code>, <code>songPage</code>, <code>news</code>).</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">2</span>' +
@@ -514,7 +514,7 @@
       '<div class="flow-step">' +
       '<span class="step-num">3</span>' +
       '<h3>Сборка сайта</h3>' +
-      '<p>Публикация в Sanity запускает автоматическую сборку сайта. Индикатор в верхней панели Studio показывает статус <em>последнего</em> запуска сборки в целом (это ориентир, а не гарантия по конкретному полю).</p>' +
+      '<p>Публикация в Sanity автоматически запускает пересборку сайта. В верхней полоске Studio есть кнопка <strong>«Открыть сайт ↗»</strong> (отдельного индикатора хода сборки в Studio нет).</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">4</span>' +
@@ -530,6 +530,17 @@
       '<h2 class="section-title">Пошаговые сценарии частых задач</h2>' +
       renderScenariosHtml(false) +
 
+      '<h2 class="section-title">Что на сайте живёт вне Sanity</h2>' +
+      '<div class="card">' +
+      '<p class="muted">Не всё на сайте редактируется в Sanity Studio — часть данных обновляется автоматически или хранится отдельно:</p>' +
+      '<ul>' +
+      '<li><strong>Живой статус эфира («Сейчас в эфире», разовый анонс/отмена, ссылки на свежую запись):</strong> работает отдельно от регулярного расписания в <code>blockLive</code>. В <code>blockLive</code> меняется только постоянный график по МСК.</li>' +
+      '<li><strong>Альбомы сигн (/signs/):</strong> сами фото и видео сигн хранятся в файлах сайта, а в Sanity (<code>signsPage</code>) правятся только заголовки и тексты страницы.</li>' +
+      '<li><strong>Архив исполнений (/streams/) и плейлисты (/video-player/):</strong> подтягиваются автоматически, в Sanity (<code>streamsPage</code> и <code>videoPlayerPage</code>) меняются только шапки и SEO.</li>' +
+      '<li><strong>Счётчики просмотров роликов и статистика:</strong> собираются автоматически — вручную в Sanity цифры вбивать не нужно.</li>' +
+      '</ul>' +
+      '</div>' +
+
       '<h2 class="section-title">Как устроена база: два типа документов</h2>' +
       '<div class="grid-2">' +
       '<div class="card">' +
@@ -538,7 +549,7 @@
       '<ul>' +
       '<li>У каждого такого документа строго один экземпляр на весь сайт.</li>' +
       '<li>Их <strong>нельзя удалять и дублировать</strong> (в Studio эти кнопки скрыты для защиты).</li>' +
-      '<li>У синглтонов есть вкладка <strong>«Предпросмотр»</strong> рядом с «Редактором», чтобы смотреть черновик до публикации.</li>' +
+      '<li>У всех синглтонов есть вкладка <strong>«Предпросмотр»</strong> рядом с «Редактором», чтобы смотреть черновик до публикации.</li>' +
       '</ul>' +
       '<div class="card-actions">' +
       '<button type="button" class="ghost-btn btn-sm" data-goto-docs="page">Посмотреть 14 страниц →</button>' +
@@ -548,7 +559,7 @@
 
       '<div class="card">' +
       '<h3>6 коллекций (списки карточек)</h3>' +
-      '<p class="muted">Списки однотипных записей, которые можно свободно добавлять, редактировать и скрывать.</p>' +
+      '<p class="muted">Списки однотипных записей, которые можно свободно добавлять, редактировать и скрывать. Для <code>release</code>, <code>songPage</code> и <code>news</code> в Studio тоже есть вкладка «Предпросмотр».</p>' +
       '<ul>' +
       '<li><code>release</code> — авторские песни Ники (обложка, аудио, площадки, премьера).</li>' +
       '<li><code>shortVideo</code> — короткие ролики YouTube Shorts, VK Клипы и TikTok.</li>' +
@@ -587,9 +598,9 @@
       '<strong>Если правка не появилась на сайте — проверьте по шагам:</strong>' +
       '<ol style="margin:8px 0 0;padding-left:20px">' +
       '<li><strong>Статус документа в Sanity:</strong> убедитесь, что нажата зелёная кнопка <strong>Publish</strong> и у документа больше нет пометки <em>Draft</em>.</li>' +
-      '<li><strong>Статус сборки:</strong> посмотрите индикатор в верхней панели Sanity Studio — завершился ли последний запуск сборки после вашей публикации (если сборка упала с ошибкой, напишите администратору).</li>' +
       '<li><strong>Условия показа:</strong> включены ли нужные галочки (например, <code>showPremiereGlobally</code> в <code>siteSettings</code> и блок на самой странице, либо флаг <code>hidden</code> не включён у ролика/момента).</li>' +
-      '<li><strong>Кэш браузера:</strong> на Windows нажмите <strong>Ctrl + Shift + R</strong>, на Mac — <strong>Cmd + Shift + R</strong>, а на телефоне откройте страницу в приватной вкладке (инкогнито).</li>' +
+      '<li><strong>Кэш браузера:</strong> подождите немного, пока завершится сборка, затем на Windows нажмите <strong>Ctrl + Shift + R</strong>, на Mac — <strong>Cmd + Shift + R</strong>, а на телефоне откройте страницу в приватной вкладке (инкогнито).</li>' +
+      '<li><strong>Если прошло несколько минут, а правки всё нет:</strong> напишите администратору — он проверит статус сборки сайта.</li>' +
       '</ol>' +
       '</div>'
     );
