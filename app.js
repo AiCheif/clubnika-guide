@@ -8,8 +8,11 @@
     mcpClient: 'chatgpt',
     livePreviews: loadBool('clubnika-guide:live-previews', true),
     highlightDocId: '',
+    skillText: '',
+    skillStatus: 'loading',
   };
 
+  var skillPromise = null;
   var toastTimer = null;
   var searchTimer = null;
   var previewObservers = [];
@@ -36,7 +39,8 @@
   }
 
   function prefersReducedMotion() {
-    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: reduce)').matches) ||
+      Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   function scrollTopGracefully() {
@@ -99,17 +103,52 @@
     document.body.removeChild(ta);
   }
 
-  function downloadSkillFile() {
-    var blob = new Blob([D.LUBOCHKA_SKILL_TEXT], { type: 'text/markdown;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'clubnika-lubochka-skill.md';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    showToast('Файл clubnika-lubochka-skill.md скачан');
+  function updateSkillDom() {
+    var pre = document.getElementById('skillPreviewPre');
+    var meta = document.getElementById('skillMeta');
+    if (pre) {
+      if (state.skillStatus === 'ready') {
+        pre.textContent = state.skillText;
+      } else if (state.skillStatus === 'error') {
+        pre.textContent = 'Не удалось загрузить lubochka-skill.md автоматически. Откройте файл напрямую по кнопке «Скачать файлом (.md)».';
+      } else {
+        pre.textContent = 'Загружаю текст навыка из lubochka-skill.md…';
+      }
+    }
+    if (meta) {
+      if (state.skillStatus === 'ready') {
+        var verMatch = state.skillText.match(/^Версия:\s*(.+)$/m);
+        var ver = verMatch ? verMatch[1].trim() : D.CONFIG.skillVersion;
+        meta.textContent = 'Версия ' + ver + ' · ' + state.skillText.length.toLocaleString('ru-RU') + ' симв.';
+      } else if (state.skillStatus === 'error') {
+        meta.textContent = 'Версия ' + D.CONFIG.skillVersion;
+      } else {
+        meta.textContent = 'Версия ' + D.CONFIG.skillVersion + ' · загрузка…';
+      }
+    }
+  }
+
+  function loadSkillText() {
+    if (skillPromise) return skillPromise;
+    state.skillStatus = 'loading';
+    skillPromise = fetch(D.CONFIG.skillFileUrl, { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (txt) {
+        state.skillText = txt.replace(/\r\n/g, '\n').trim();
+        state.skillStatus = 'ready';
+        updateSkillDom();
+        return state.skillText;
+      })
+      .catch(function () {
+        state.skillStatus = 'error';
+        skillPromise = null;
+        updateSkillDom();
+        return '';
+      });
+    return skillPromise;
   }
 
   function cleanupPreviewObservers() {
@@ -653,7 +692,7 @@
       '</div>' +
       '<div class="card">' +
       '<h3>Командный навык (правила)</h3>' +
-      '<p class="muted">Задаёт правила поведения: наш ID проекта, карту 25 документов, работу с ревизиями, проверку дублей, сводку <strong>«Было → Стало»</strong> и ссылку на черновик в Studio.</p>' +
+      '<p class="muted">Задаёт правила поведения: наш ID проекта, белый список инструментов, карту 25 документов, работу с ревизиями, сводку <strong>«Было → Стало»</strong> и ссылку на черновик в Studio.</p>' +
       '</div>' +
       '</div>' +
 
@@ -723,15 +762,16 @@
 
       '<h2 class="section-title">Шаг 3. Установить командный навык для Любочки</h2>' +
       '<div class="card">' +
-      '<p><strong>Зачем нужен навык:</strong> Sanity MCP сам по себе не знает наш <code>projectId</code> (<code>' + esc(D.CONFIG.projectId) + '</code>), структуру 25 документов, порядок работы с черновиками/ревизиями, запрещённые адреса и тон «Клубничной семьи». Навык задаёт эти правила поведения и при этом сохраняет привычный живой стиль общения Любочки. Публикация по этому навыку всегда остаётся за человеком в Sanity Studio.</p>' +
-      '<div class="card-actions">' +
+      '<p><strong>Зачем нужен навык:</strong> Sanity MCP сам по себе не знает наш <code>projectId</code> (<code>' + esc(D.CONFIG.projectId) + '</code>), структуру 25 документов, белый список разрешённых действий, работу с ревизиями и тон «Клубничной семьи». Навык задаёт эти правила поведения и при этом сохраняет привычный живой стиль общения Любочки. Публикация по этому навыку всегда остаётся за человеком в Sanity Studio.</p>' +
+      '<div class="card-actions" style="align-items:center">' +
       '<button type="button" class="btn btn-lg" id="copySkillBtn">📋 Скопировать навык для Любочки</button>' +
-      '<button type="button" class="ghost-btn" id="downloadSkillBtn">⬇ Скачать файлом (.md)</button>' +
+      '<a class="ghost-btn" href="' + esc(D.CONFIG.skillFileUrl) + '" download="clubnika-lubochka-skill.md">⬇ Скачать файлом (.md)</a>' +
+      '<span class="pill" id="skillMeta">Версия ' + esc(D.CONFIG.skillVersion) + '</span>' +
       '</div>' +
       '<p class="muted" style="margin-top:11px;font-size:13px">Куда вставить в ChatGPT: откройте проект <strong>«Сайт Клубники»</strong> (или настройки Custom GPT Любочки) → <strong>Инструкции</strong> → вставьте скопированный текст и сохраните.</p>' +
       '<details class="skill-preview">' +
-      '<summary>Посмотреть полный текст навыка</summary>' +
-      '<pre>' + esc(D.LUBOCHKA_SKILL_TEXT) + '</pre>' +
+      '<summary>Посмотреть полный текст навыка (lubochka-skill.md)</summary>' +
+      '<pre id="skillPreviewPre"></pre>' +
       '</details>' +
       '</div>' +
 
@@ -787,6 +827,10 @@
       }
     } else if (state.tab === 'mcp') {
       root.innerHTML = renderMcpView();
+      updateSkillDom();
+      if (state.skillStatus !== 'ready') {
+        loadSkillText();
+      }
     }
   }
 
@@ -810,6 +854,7 @@
     }
 
     updateThemeButton();
+    loadSkillText();
     renderTabs();
     renderView();
 
@@ -954,12 +999,14 @@
       }
 
       if (e.target.closest('#copySkillBtn')) {
-        copyText(D.LUBOCHKA_SKILL_TEXT, 'Навык для Любочки скопирован!');
-        return;
-      }
-
-      if (e.target.closest('#downloadSkillBtn')) {
-        downloadSkillFile();
+        if (state.skillStatus === 'ready' && state.skillText) {
+          copyText(state.skillText, 'Навык для Любочки скопирован!');
+        } else {
+          loadSkillText().then(function (txt) {
+            if (txt) copyText(txt, 'Навык для Любочки скопирован!');
+            else showToast('Не удалось загрузить lubochka-skill.md — скачайте файл кнопкой рядом');
+          });
+        }
         return;
       }
 
