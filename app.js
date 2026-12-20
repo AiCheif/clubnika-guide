@@ -11,6 +11,7 @@
   };
 
   var toastTimer = null;
+  var searchTimer = null;
   var previewObservers = [];
 
   function loadBool(key, fallback) {
@@ -32,6 +33,14 @@
     var raw = (location.hash || '').replace(/^#/, '').split('?')[0];
     var valid = D.TABS.some(function (t) { return t.id === raw; });
     return valid ? raw : 'map';
+  }
+
+  function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function scrollTopGracefully() {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 
   function esc(str) {
@@ -125,7 +134,7 @@
     updateThemeButton();
   }
 
-  /* ==================== TABS ==================== */
+  /* ==================== TABS (WITH ARIA & KEYBOARD NAV) ==================== */
 
   function renderTabs() {
     var root = document.getElementById('mainTabs');
@@ -133,8 +142,9 @@
     root.innerHTML = D.TABS.map(function (t) {
       var active = state.tab === t.id;
       return (
-        '<button type="button" role="tab" class="tab-btn' + (active ? ' active' : '') + '"' +
-        ' aria-selected="' + (active ? 'true' : 'false') + '" data-tab="' + esc(t.id) + '">' +
+        '<button type="button" role="tab" id="tab-' + esc(t.id) + '" class="tab-btn' + (active ? ' active' : '') + '"' +
+        ' aria-selected="' + (active ? 'true' : 'false') + '" aria-controls="viewRoot"' +
+        ' tabindex="' + (active ? '0' : '-1') + '" data-tab="' + esc(t.id) + '">' +
         '<span aria-hidden="true">' + t.icon + '</span>' +
         '<span>' + esc(t.label) + '</span>' +
         (t.badge ? '<span class="tab-badge">' + esc(t.badge) + '</span>' : '') +
@@ -152,12 +162,16 @@
       state.highlightDocId = '';
     }
     if (!opts.skipHash && location.hash !== '#' + nextTab) {
-      history.replaceState(null, '', '#' + nextTab);
+      history.replaceState(null, '', location.pathname + location.search + '#' + nextTab);
     }
     renderTabs();
     renderView();
+    if (opts.focusTab) {
+      var activeBtn = document.getElementById('tab-' + nextTab);
+      if (activeBtn) activeBtn.focus();
+    }
     if (opts.scrollTop !== false) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollTopGracefully();
     }
   }
 
@@ -355,6 +369,9 @@
       if (frame.dataset.mounted === '1') return;
       frame.dataset.mounted = '1';
       var url = frame.getAttribute('data-preview-url');
+      var skeletonMsg = frame.querySelector('.shot-skeleton span');
+      var loaded = false;
+
       var iframe = document.createElement('iframe');
       iframe.className = 'shot-iframe';
       iframe.src = url;
@@ -362,25 +379,53 @@
       iframe.tabIndex = -1;
       iframe.setAttribute('aria-hidden', 'true');
       iframe.title = 'Превью опубликованной страницы';
+
+      var failTimer = setTimeout(function () {
+        if (loaded) return;
+        if (skeletonMsg) {
+          skeletonMsg.textContent = 'Превью недоступно в окне — откройте страницу по ссылке «На сайте ↗»';
+        }
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 6500);
+      previewObservers.push(function () { clearTimeout(failTimer); });
+
       iframe.addEventListener('load', function () {
+        loaded = true;
+        clearTimeout(failTimer);
         iframe.classList.add('is-loaded');
       });
 
-      function updateScale() {
-        var w = frame.clientWidth || 320;
-        iframe.style.transform = 'scale(' + (w / 1280) + ')';
+      iframe.addEventListener('error', function () {
+        clearTimeout(failTimer);
+        if (skeletonMsg) {
+          skeletonMsg.textContent = 'Превью не загрузилось — откройте страницу по ссылке «На сайте ↗»';
+        }
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      });
+
+      var rafId = 0;
+      function scheduleScale() {
+        if (rafId) return;
+        rafId = requestAnimationFrame(function () {
+          rafId = 0;
+          var w = frame.clientWidth || 320;
+          iframe.style.transform = 'scale(' + (w / 1280) + ')';
+        });
       }
+      previewObservers.push(function () {
+        if (rafId) cancelAnimationFrame(rafId);
+      });
 
       frame.insertBefore(iframe, frame.querySelector('.shot-overlay'));
-      updateScale();
+      scheduleScale();
 
       if (typeof ResizeObserver !== 'undefined') {
-        var ro = new ResizeObserver(updateScale);
+        var ro = new ResizeObserver(scheduleScale);
         ro.observe(frame);
         previewObservers.push(function () { ro.disconnect(); });
       } else {
-        window.addEventListener('resize', updateScale);
-        previewObservers.push(function () { window.removeEventListener('resize', updateScale); });
+        window.addEventListener('resize', scheduleScale);
+        previewObservers.push(function () { window.removeEventListener('resize', scheduleScale); });
       }
     }
 
@@ -436,7 +481,7 @@
       '<div class="flow-step">' +
       '<span class="step-num">4</span>' +
       '<h3>Сайт обновился (проверка)</h3>' +
-      '<p>Откройте нужную страницу на сайте, обновите её без кэша (<strong>Ctrl + Shift + R</strong>) и глазами проверьте именно то поле или карточку, которые вы меняли.</p>' +
+      '<p>Откройте нужную страницу на сайте, обновите её без кэша (Windows: <strong>Ctrl + Shift + R</strong>, Mac: <strong>Cmd + Shift + R</strong>, телефон: приватная вкладка) и глазами проверьте изменённое поле.</p>' +
       '</div>' +
       '</div>' +
 
@@ -506,7 +551,7 @@
       '<li><strong>Статус документа в Sanity:</strong> убедитесь, что нажата зелёная кнопка <strong>Publish</strong> и у документа больше нет пометки <em>Draft</em>.</li>' +
       '<li><strong>Статус сборки:</strong> посмотрите индикатор в верхней панели Sanity Studio — завершился ли последний запуск сборки после вашей публикации (если сборка упала с ошибкой, напишите администратору).</li>' +
       '<li><strong>Условия показа:</strong> включены ли нужные галочки (например, <code>showPremiereGlobally</code> в <code>siteSettings</code> и блок на самой странице, либо флаг <code>hidden</code> не включён у ролика/момента).</li>' +
-      '<li><strong>Кэш браузера:</strong> откройте нужную страницу сайта и обновите её жёстко — <strong>Ctrl + Shift + R</strong> (или проверьте во вкладке инкогнито).</li>' +
+      '<li><strong>Кэш браузера:</strong> на Windows нажмите <strong>Ctrl + Shift + R</strong>, на Mac — <strong>Cmd + Shift + R</strong>, а на телефоне откройте страницу в приватной вкладке (инкогнито).</li>' +
       '</ol>' +
       '</div>'
     );
@@ -544,11 +589,11 @@
       '</div>' +
       '</div>' +
 
-      '<div class="filter-bar" role="tablist" aria-label="Фильтр типов документов">' +
+      '<div class="filter-bar" role="group" aria-label="Фильтр типов документов">' +
       filters.map(function (f) {
         var active = state.docGroup === f.id;
         return (
-          '<button type="button" class="ghost-btn btn-sm' + (active ? ' active' : '') + '" data-doc-filter="' + esc(f.id) + '">' +
+          '<button type="button" class="ghost-btn btn-sm' + (active ? ' active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '" data-doc-filter="' + esc(f.id) + '">' +
           esc(f.label) +
           '</button>'
         );
@@ -608,7 +653,7 @@
       '</div>' +
       '<div class="card">' +
       '<h3>Командный навык (правила)</h3>' +
-      '<p class="muted">Задаёт правила поведения: наш ID проекта, карту 25 документов, запрет удалять синглтоны, проверку дублей, сводку <strong>«Было → Стало»</strong> и ссылку на черновик в Studio.</p>' +
+      '<p class="muted">Задаёт правила поведения: наш ID проекта, карту 25 документов, работу с ревизиями, проверку дублей, сводку <strong>«Было → Стало»</strong> и ссылку на черновик в Studio.</p>' +
       '</div>' +
       '</div>' +
 
@@ -633,11 +678,12 @@
 
       '<h2 class="section-title">Шаг 2. Подключить Sanity MCP</h2>' +
       '<div class="card">' +
-      '<div class="client-tabs" role="tablist" aria-label="Выбор ИИ-клиента">' +
+      '<p class="verified-note">Инструкции подключения проверены: <strong>' + esc(D.CONFIG.verifiedMonth) + '</strong>. Названия пунктов в меню ChatGPT, Claude и Gemini со временем могут немного меняться.</p>' +
+      '<div class="client-tabs" role="group" aria-label="Выбор ИИ-клиента">' +
       D.MCP_CLIENTS.map(function (c) {
         var active = c.id === activeClient.id;
         return (
-          '<button type="button" role="tab" aria-selected="' + (active ? 'true' : 'false') + '"' +
+          '<button type="button" aria-pressed="' + (active ? 'true' : 'false') + '"' +
           ' class="ghost-btn btn-sm' + (active ? ' active' : '') + '" data-mcp-client="' + esc(c.id) + '">' +
           esc(c.label) +
           '</button>'
@@ -677,7 +723,7 @@
 
       '<h2 class="section-title">Шаг 3. Установить командный навык для Любочки</h2>' +
       '<div class="card">' +
-      '<p><strong>Зачем нужен навык:</strong> Sanity MCP сам по себе не знает наш <code>projectId</code> (<code>' + esc(D.CONFIG.projectId) + '</code>), структуру 25 документов, запрещённые адреса и тон «Клубничной семьи». Навык задаёт эти правила поведения и при этом сохраняет привычный живой стиль общения Любочки.</p>' +
+      '<p><strong>Зачем нужен навык:</strong> Sanity MCP сам по себе не знает наш <code>projectId</code> (<code>' + esc(D.CONFIG.projectId) + '</code>), структуру 25 документов, порядок работы с черновиками/ревизиями, запрещённые адреса и тон «Клубничной семьи». Навык задаёт эти правила поведения и при этом сохраняет привычный живой стиль общения Любочки. Публикация по этому навыку всегда остаётся за человеком в Sanity Studio.</p>' +
       '<div class="card-actions">' +
       '<button type="button" class="btn btn-lg" id="copySkillBtn">📋 Скопировать навык для Любочки</button>' +
       '<button type="button" class="ghost-btn" id="downloadSkillBtn">⬇ Скачать файлом (.md)</button>' +
@@ -722,6 +768,7 @@
     cleanupPreviewObservers();
     var root = document.getElementById('viewRoot');
     if (!root) return;
+    root.setAttribute('aria-labelledby', 'tab-' + state.tab);
 
     if (state.tab === 'map') {
       root.innerHTML = renderMapView();
@@ -734,7 +781,7 @@
         var target = document.getElementById('doc-' + state.highlightDocId);
         if (target) {
           setTimeout(function () {
-            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
           }, 50);
         }
       }
@@ -749,9 +796,18 @@
     var studioTop = document.getElementById('studioTopLink');
     var siteTop = document.getElementById('siteTopLink');
     var footerProject = document.getElementById('footerProject');
+    var overrideBanner = document.getElementById('siteOverrideBanner');
+
     if (studioTop) studioTop.href = D.CONFIG.studioUrl + '/';
     if (siteTop) siteTop.href = D.CONFIG.siteUrl + '/';
     if (footerProject) footerProject.textContent = D.CONFIG.projectId + ' / ' + D.CONFIG.dataset;
+
+    if (overrideBanner && D.CONFIG.isCustomSite) {
+      overrideBanner.innerHTML =
+        '<span>Превью и ссылки сайта переключены через <code>?site=</code> на <code>' + esc(D.CONFIG.siteUrl) + '</code></span>' +
+        '<a class="ghost-btn btn-sm" href="' + esc(location.pathname + location.hash) + '">Вернуть основной сайт</a>';
+      overrideBanner.classList.remove('hidden');
+    }
 
     updateThemeButton();
     renderTabs();
@@ -768,14 +824,40 @@
       });
     }
 
+    var tablist = document.getElementById('mainTabs');
+    if (tablist) {
+      tablist.addEventListener('keydown', function (e) {
+        var keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+        if (keys.indexOf(e.key) === -1) return;
+        e.preventDefault();
+        var ids = D.TABS.map(function (t) { return t.id; });
+        var idx = ids.indexOf(state.tab);
+        var nextIdx = idx;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % ids.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + ids.length) % ids.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = ids.length - 1;
+        selectTab(ids[nextIdx], { focusTab: true, scrollTop: false });
+      });
+    }
+
     var searchInput = document.getElementById('globalSearch');
     var searchClear = document.getElementById('searchClearBtn');
     if (searchInput) {
       searchInput.addEventListener('input', function () {
-        renderSearchResults(searchInput.value);
+        clearTimeout(searchTimer);
+        var val = searchInput.value;
+        if (!val.trim()) {
+          renderSearchResults('');
+          return;
+        }
+        searchTimer = setTimeout(function () {
+          renderSearchResults(val);
+        }, 140);
       });
       searchInput.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
+          clearTimeout(searchTimer);
           searchInput.value = '';
           renderSearchResults('');
         }
@@ -783,6 +865,7 @@
     }
     if (searchClear) {
       searchClear.addEventListener('click', function () {
+        clearTimeout(searchTimer);
         if (searchInput) {
           searchInput.value = '';
           searchInput.focus();

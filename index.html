@@ -6,7 +6,12 @@
   <meta name="theme-color" content="#15080a" />
   <title>Клубника — Справка по Sanity, карте сайта и MCP</title>
   <meta name="description" content="Интерактивная карта сайта Ники Моисеевой, справочник документов Sanity Studio и инструкция по подключению Sanity MCP и навыка для Любочки." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23271014'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8D%93%3C/text%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:title" content="Клубника — Справка по Sanity, карте сайта и MCP" />
+  <meta property="og:description" content="Интерактивная карта сайта Ники Моисеевой, справочник 25 документов Sanity и пошаговая настройка Любочки (Sanity MCP + навык)." />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="styles.css" />
   <script>
     (function () {
@@ -14,6 +19,8 @@
         var saved = localStorage.getItem('clubnika-guide:theme');
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.dataset.theme = saved;
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          document.documentElement.dataset.theme = 'light';
         }
       } catch (e) {}
     })();
@@ -43,12 +50,14 @@
       </div>
     </div>
 
-    <nav class="tabbar" role="tablist" aria-label="Разделы справки">
-      <div class="tabbar-inner" id="mainTabs"></div>
+    <nav class="tabbar" aria-label="Разделы справки">
+      <div class="tabbar-inner" id="mainTabs" role="tablist" aria-label="Разделы справки"></div>
     </nav>
   </header>
 
   <main class="page-wrap">
+    <div class="site-override-banner hidden" id="siteOverrideBanner" role="status"></div>
+
     <section class="search-shell" aria-label="Быстрый поиск по сайту и документам">
       <div class="search-box">
         <span class="search-icon" aria-hidden="true">⌕</span>
@@ -64,7 +73,7 @@
       <div class="search-results hidden" id="searchResults" role="region" aria-live="polite"></div>
     </section>
 
-    <div id="viewRoot" class="view-root"></div>
+    <div id="viewRoot" class="view-root" role="tabpanel" aria-labelledby="tab-map"></div>
   </main>
 
   <footer class="footer">

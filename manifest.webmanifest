@@ -1,0 +1,18 @@
+{
+  "name": "Клубника — Справка по Sanity и MCP",
+  "short_name": "Клубника · Гид",
+  "description": "Интерактивная карта сайта Ники Моисеевой, справочник документов Sanity Studio и настройка Любочки (MCP).",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#14080a",
+  "theme_color": "#15080a",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

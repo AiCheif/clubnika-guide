@@ -81,6 +81,14 @@ a:hover {
   text-decoration: underline;
 }
 
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9em;
@@ -123,6 +131,7 @@ code {
   gap: 10px;
   color: var(--text);
   min-width: 0;
+  border-radius: 10px;
 }
 
 .brand:hover {
@@ -306,6 +315,20 @@ code {
   max-width: 1180px;
   margin: 0 auto;
   padding: 18px 16px 56px;
+}
+
+.site-override-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .search-shell {
@@ -1104,6 +1127,12 @@ code {
   margin: 12px 0;
 }
 
+.verified-note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
 .code-block {
   margin: 10px 0 0;
   padding: 12px 14px;
@@ -1266,5 +1295,16 @@ code {
   .docs-grid,
   .scenarios-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
