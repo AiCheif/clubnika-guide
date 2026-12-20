@@ -41,7 +41,7 @@
     manageUrl: MANAGE_URL,
     verifiedMonth: 'декабрь 2026',
     skillFileUrl: 'lubochka-skill.md',
-    skillVersion: '2026-12-20.2',
+    skillVersion: '2026-12-20.3',
   };
 
   var TABS = [
