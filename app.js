@@ -509,7 +509,7 @@
       '<div class="flow-step">' +
       '<span class="step-num">2</span>' +
       '<h3>Опубликовано в Sanity</h3>' +
-      '<p>Когда всё проверено, нажмите зелёную кнопку <strong>Publish</strong>. Статус документа сменится на опубликованный — на этом этапе обновилась только база Sanity, но ещё не сам сайт.</p>' +
+      '<p>Когда всё проверено, нажмите кнопку <strong>Publish</strong>. Статус документа сменится на опубликованный — на этом этапе обновилась только база Sanity, но ещё не сам сайт.</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">3</span>' +
@@ -543,7 +543,7 @@
       '<li><strong>Живой статус эфира («Сейчас в эфире», разовый анонс/отмена, ссылки на свежую запись):</strong> приходит с отдельного сервера и работает независимо от регулярного расписания в <code>blockLive</code>. В <code>blockLive</code> меняется только постоянный график по МСК.</li>' +
       '<li><strong>Альбомы сигн (/signs/) и цитаты зрителей на главной:</strong> сами фото/видео сигн и тексты цитат хранятся в файлах репозитория сайта, а в Sanity правятся только шапки и настройки показа.</li>' +
       '<li><strong>Архив исполнений (/streams/) и плейлисты (/video-player/):</strong> хранятся в файлах репозитория сайта (<code>performances.json</code> и <code>vk-performance-links.json</code>) и обновляются коммитом, а в Sanity (<code>streamsPage</code> и <code>videoPlayerPage</code>) меняются только шапки и SEO.</li>' +
-      '<li><strong>Каталог роликов (/videos/) и просмотры:</strong> базовый список роликов подгружается из файла <code>shorts-data.js</code>, а карточки <code>shortVideo</code> в Sanity его дополняют и переопределяют. Счётчики просмотров обновляются динамически — вручную в Sanity цифры вбивать не нужно.</li>' +
+      '<li><strong>Каталог роликов (/videos/) и просмотры:</strong> базовый список роликов подгружается из <code>shorts-data.js</code> (YouTube) и <code>vk-clips.json</code> (VK), а TikTok хранится только в Sanity; карточки <code>shortVideo</code> дополняют и переопределяют этот список. Счётчики просмотров обновляются динамически — вручную в Sanity цифры вбивать не нужно.</li>' +
       '</ul>' +
       '</div>' +
 
@@ -603,7 +603,7 @@
       '<div class="callout is-warn">' +
       '<strong>Если правка не появилась на сайте — проверьте по шагам:</strong>' +
       '<ol style="margin:8px 0 0;padding-left:20px">' +
-      '<li><strong>Режим сверху и статус документа:</strong> убедитесь, что в Studio выбран <strong>Drafts</strong>, нажата зелёная кнопка <strong>Publish</strong> и документа нет в папке <strong>«Черновики → Все черновики»</strong>.</li>' +
+      '<li><strong>Режим сверху и статус документа:</strong> убедитесь, что в Studio выбран <strong>Drafts</strong>, нажата кнопка <strong>Publish</strong> и документа нет в папке <strong>«Черновики → Все черновики»</strong>.</li>' +
       '<li><strong>Условия показа:</strong> включены ли нужные галочки (например, <code>showPremiereGlobally</code> в <code>siteSettings</code> и блок на самой странице, либо флаг <code>hidden</code> не включён у ролика/момента).</li>' +
       '<li><strong>Кэш браузера:</strong> подождите немного, пока завершится сборка, затем на Windows нажмите <strong>Ctrl + Shift + R</strong>, на Mac — <strong>Cmd + Shift + R</strong>, а на телефоне откройте страницу в приватной вкладке (инкогнито).</li>' +
       '<li><strong>Если прошло несколько минут, а правки всё нет:</strong> напишите администратору — он проверит статус сборки сайта.</li>' +
