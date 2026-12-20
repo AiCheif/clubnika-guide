@@ -241,7 +241,7 @@
       extras: [
         { label: 'Настройки страницы (newsPage)', url: editSingleton('newsPage') },
       ],
-      keywords: 'новости пост анонс скриншот вк telegram youtube каналы news newsPage',
+      keywords: 'новости пост анонсы скриншот вк telegram youtube каналы news newsPage',
     },
     {
       id: 'songs',

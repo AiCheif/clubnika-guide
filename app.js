@@ -524,6 +524,12 @@
       '</div>' +
 
       '<div class="callout is-ok">' +
+      '<strong>Переключатель режима в правом верхнем углу Studio (Drafts / Published):</strong> ' +
+      '<strong>Drafts</strong> (по умолчанию) — рабочий режим: видны черновики поверх опубликованных версий и работает папка «Черновики». ' +
+      '<strong>Published</strong> — режим «как сейчас на сайте»: черновики скрыты, папка «Черновики» выглядит пустой, а любая правка всё равно уйдёт в черновик. Держите выбранным <strong>Drafts</strong>.' +
+      '</div>' +
+
+      '<div class="callout is-ok">' +
       '<strong>Не бойтесь ошибиться:</strong> в правом верхнем углу любого документа в Sanity Studio есть история изменений (<strong>Review changes / History</strong>). В ней видно, кто и когда менял каждое поле, и любую правку можно откатить назад.' +
       '</div>' +
 
@@ -597,7 +603,7 @@
       '<div class="callout is-warn">' +
       '<strong>Если правка не появилась на сайте — проверьте по шагам:</strong>' +
       '<ol style="margin:8px 0 0;padding-left:20px">' +
-      '<li><strong>Статус документа в Sanity:</strong> убедитесь, что нажата зелёная кнопка <strong>Publish</strong> и документа нет в папке <strong>«Черновики → Все черновики»</strong>.</li>' +
+      '<li><strong>Режим сверху и статус документа:</strong> убедитесь, что в Studio выбран <strong>Drafts</strong>, нажата зелёная кнопка <strong>Publish</strong> и документа нет в папке <strong>«Черновики → Все черновики»</strong>.</li>' +
       '<li><strong>Условия показа:</strong> включены ли нужные галочки (например, <code>showPremiereGlobally</code> в <code>siteSettings</code> и блок на самой странице, либо флаг <code>hidden</code> не включён у ролика/момента).</li>' +
       '<li><strong>Кэш браузера:</strong> подождите немного, пока завершится сборка, затем на Windows нажмите <strong>Ctrl + Shift + R</strong>, на Mac — <strong>Cmd + Shift + R</strong>, а на телефоне откройте страницу в приватной вкладке (инкогнито).</li>' +
       '<li><strong>Если прошло несколько минут, а правки всё нет:</strong> напишите администратору — он проверит статус сборки сайта.</li>' +
