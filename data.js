@@ -41,7 +41,7 @@
     manageUrl: MANAGE_URL,
     verifiedMonth: 'декабрь 2026',
     skillFileUrl: 'lubochka-skill.md',
-    skillVersion: '2026-12-20.3',
+    skillVersion: '2026-12-20.4',
   };
 
   var TABS = [
@@ -539,7 +539,7 @@
       studioPath: 'Авторские → Список авторских',
       sitePath: '/originals/<slug>/, /originals/<slug>/clips/ (и редирект /release/)',
       desc: 'Авторские песни Ники: обложка, даты, площадки, пресейвы, аудио-отрывки, видео-сниппеты, история, челлендж и индивидуальный дизайн.',
-      gotcha: 'Ключевые флаги: isFeatured (максимум одна активная премьера, либо ни одной; баннер и меню ведут на /originals/<slug>/, а /release/ — служебный редирект), hasPage (без него и без isFeatured страницы песни не будет), showInCatalog (скрытые видны в «Авторские → Скрытые из каталога»), showFanClips (создаёт /originals/<slug>/clips/ при наличии страницы песни), availableForOrder (добавляет песню в /songs/). Поле shortSlug создаёт короткий редирект /<shortSlug>/ и не должно совпадать с системными путями (about, data, moments, news, originals, release, signs, songs, streams, support, videos, video-player, music, index, 404).',
+      gotcha: 'Ключевые флаги: isFeatured (максимум одна активная премьера, либо ни одной; баннер и меню ведут на /originals/<slug>/, а /release/ — служебный редирект), hasPage (без него и без isFeatured страницы песни не будет), showInCatalog (скрытые видны в «Авторские → Скрытые из каталога»; у активной премьеры с isFeatured песня остаётся в каталоге и со страницей даже при выключенных showInCatalog и hasPage), showFanClips (создаёт /originals/<slug>/clips/ при наличии страницы песни), availableForOrder (добавляет песню в /songs/). Поле shortSlug создаёт короткий редирект /<shortSlug>/ и не должно совпадать с системными путями (about, data, moments, news, originals, release, signs, songs, streams, support, videos, video-player, music, index, 404).',
       url: openStructure('originalsGroup;originalsList'),
       keywords: 'авторские песни релиз премьера isFeatured hasPage showInCatalog showFanClips availableForOrder slug shortSlug обложка аудио пресейв сниппеты скрытые',
     },
