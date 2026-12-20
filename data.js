@@ -41,7 +41,7 @@
     manageUrl: MANAGE_URL,
     verifiedMonth: 'декабрь 2026',
     skillFileUrl: 'lubochka-skill.md',
-    skillVersion: '2026-12-20.3',
+    skillVersion: '2026-12-20.4',
   };
 
   var TABS = [
@@ -241,7 +241,7 @@
       extras: [
         { label: 'Настройки страницы (newsPage)', url: editSingleton('newsPage') },
       ],
-      keywords: 'новости пост анонс скриншот вк telegram youtube каналы news newsPage',
+      keywords: 'новости пост анонсы скриншот вк telegram youtube каналы news newsPage',
     },
     {
       id: 'songs',
