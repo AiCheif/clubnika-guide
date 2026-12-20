@@ -43,7 +43,7 @@
 - `homePage` — Главная (`/`)
 - `aboutPage` — «Обо мне» (`/about/`) и фотогалерея (`/about/gallery/`)
 - `originalsPage` — Каталог авторских песен (`/originals/`)
-- `originalSongPage` — Общий шаблон всех страниц авторских песен (`/originals/<slug>/` и `/clips/`)
+- `originalSongPage` — Общий шаблон всех страниц авторских песен (`/originals/<slug>/` и `/originals/<slug>/clips/`)
 - `videosPage` — Каталог роликов (`/videos/`)
 - `songPageTemplate` — Общий шаблон всех SEO-страниц переводов и каверов (`/music/<slug>/`)
 - `newsPage` — Шапка и настройки «Новостей» (`/news/`)
@@ -63,7 +63,7 @@
 - `blockOriginalsCard` — Блок «Авторские песни»
 
 ### 6 коллекций (списки карточек)
-- `release` — Авторские песни Ники (обложка, даты, площадки, сниппеты, аудио, дизайн)
+- `release` — Авторские песни Ники (обложка, даты, площадки, сниппеты, аудио, дизайн; флаги `hasPage`, `showInCatalog`, `showFanClips`, `availableForOrder`)
 - `news` — Новости (`source`: `site` | `vk` | `telegram` | `youtube`, `date`: `YYYY-MM-DD`)
 - `repertoireArtist` — Репертуар для заказа песен (1 документ = 1 исполнитель, `category`: `general` | `folk` | `film`; авторские ведутся в `release`)
 - `shortVideo` — Короткие ролики (`platform`: `youtube` | `vk` | `tiktok`, `category`: `translation` | `cover` | `original` | `personal`)
@@ -73,7 +73,7 @@
 ## 5. Обязательные проверки перед записью
 Sanity MCP проверяет структуру по развёрнутой схеме, но пользовательские правила Studio (`Rule.custom`) могут пропускаться — проверяй их вручную (`perspective: "raw"`). При поиске дублей считай опубликованную запись (`<id>`) и её черновик (`drafts.<id>`) **одним документом**.
 
-- **`release`:** активной может быть **не больше одной** премьеры (`isFeatured == true`), либо ни одной (`*[_type == "release" && isFeatured == true]{ _id, title }`). Проверь уникальность `slug.current` и `shortSlug` (`a-z0-9-`). Запрещённые `shortSlug`: `about`, `data`, `moments`, `news`, `originals`, `release`, `signs`, `songs`, `streams`, `support`, `videos`, `video-player`, `music`, `index`, `404`.
+- **`release`:** активной может быть **не больше одной** премьеры (`isFeatured == true`), либо ни одной (`*[_type == "release" && isFeatured == true]{ _id, title }`). Страница `/originals/<slug>/clips/` собирается только при `showFanClips == true`. Проверь уникальность `slug.current` и `shortSlug` (`a-z0-9-`, создаёт короткий редирект `/<shortSlug>/`). Запрещённые `shortSlug`: `about`, `data`, `moments`, `news`, `originals`, `release`, `signs`, `songs`, `streams`, `support`, `videos`, `video-player`, `music`, `index`, `404`.
 - **`repertoireArtist`:** ищи исполнителя с учётом регистра и «е/ё». Без дублей исполнителей и песен в `songs`; не оставляй `songs` пустым.
 - **`news`:** обязательно заполни хотя бы одно из полей `title`, `text` или `image`, плюс `source` и `date` (`YYYY-MM-DD`).
 - **`streamMoment`:** `videoId` — 11 символов YouTube; `start >= 0`, `end > start` (в секундах). Допустимые 9 категорий: `Юмор с чатом`, `Юмор во время песни`, `Импровизация`, `Курьёз во время песни`, `Технический курьёз`, `Оговорка`, `История`, `Памятное событие`, `Трогательный момент`.

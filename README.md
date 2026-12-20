@@ -17,8 +17,9 @@
 
 ## Переключение адреса сайта для превью
 
-По умолчанию превью карточек и ссылки ведут на `https://clubnika.pages.dev`. Чтобы посмотреть тестовую копию сайта без правок кода, добавьте параметр `?site=`, например:
-`?site=https://preview.clubnika.pages.dev#map`
+По умолчанию превью карточек и ссылки ведут на `https://clubnika.pages.dev`. Чтобы посмотреть локальную сборку или тестовый стенд без правок кода, добавьте параметр `?site=`, например:
+- локальный Astro dev-сервер: `?site=http://localhost:4321#map`
+- превью-ветка Cloudflare Pages: `?site=https://preview.clubnika.pages.dev#map`
 
 ## Почему навык Любочки отличается от `SKILL.md` в `clubnika-sanity`
 

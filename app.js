@@ -514,7 +514,7 @@
       '<div class="flow-step">' +
       '<span class="step-num">3</span>' +
       '<h3>Сборка сайта</h3>' +
-      '<p>Публикация в Sanity автоматически запускает пересборку сайта. В верхней полоске Studio есть кнопка <strong>«Открыть сайт ↗»</strong> (отдельного индикатора хода сборки в Studio нет).</p>' +
+      '<p>Публикация в Sanity автоматически запускает пересборку сайта. В верхней полоске Studio есть кнопки <strong>«Справка ↗»</strong> и <strong>«Открыть сайт ↗»</strong> (отдельного индикатора хода сборки в Studio нет).</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">4</span>' +
@@ -532,11 +532,11 @@
 
       '<h2 class="section-title">Что на сайте живёт вне Sanity</h2>' +
       '<div class="card">' +
-      '<p class="muted">Не всё на сайте редактируется в Sanity Studio — часть данных обновляется автоматически или хранится отдельно:</p>' +
+      '<p class="muted">Не всё на сайте редактируется в Sanity Studio — часть данных обновляется через репозиторий сайта или отдельные сервисы:</p>' +
       '<ul>' +
       '<li><strong>Живой статус эфира («Сейчас в эфире», разовый анонс/отмена, ссылки на свежую запись):</strong> работает отдельно от регулярного расписания в <code>blockLive</code>. В <code>blockLive</code> меняется только постоянный график по МСК.</li>' +
-      '<li><strong>Альбомы сигн (/signs/):</strong> сами фото и видео сигн хранятся в файлах сайта, а в Sanity (<code>signsPage</code>) правятся только заголовки и тексты страницы.</li>' +
-      '<li><strong>Архив исполнений (/streams/) и плейлисты (/video-player/):</strong> подтягиваются автоматически, в Sanity (<code>streamsPage</code> и <code>videoPlayerPage</code>) меняются только шапки и SEO.</li>' +
+      '<li><strong>Альбомы сигн (/signs/):</strong> сами фото и видео сигн хранятся в файлах репозитория сайта, а в Sanity (<code>signsPage</code>) правятся только заголовки и тексты страницы.</li>' +
+      '<li><strong>Архив исполнений (/streams/) и плейлисты (/video-player/):</strong> хранятся в файлах репозитория сайта (<code>performances.json</code> и <code>vk-performance-links.json</code>) и обновляются коммитом, а в Sanity (<code>streamsPage</code> и <code>videoPlayerPage</code>) меняются только шапки и SEO.</li>' +
       '<li><strong>Счётчики просмотров роликов и статистика:</strong> собираются автоматически — вручную в Sanity цифры вбивать не нужно.</li>' +
       '</ul>' +
       '</div>' +
