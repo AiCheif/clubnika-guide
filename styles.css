@@ -463,10 +463,10 @@ code {
   color: var(--text);
 }
 
-/* ==================== QUICK TASK CHIPS ==================== */
+/* ==================== QUICK TASKS & SCENARIOS ==================== */
 
 .quick-tasks {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   padding: 13px 15px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
@@ -508,6 +508,106 @@ code {
   background: var(--gold-soft);
   color: var(--gold);
   text-decoration: none;
+}
+
+.scenarios-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.scenario-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.scenario-card summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  user-select: none;
+}
+
+.scenario-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.scenario-summary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.scenario-summary-copy strong {
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.scenario-summary-copy small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.scenario-chevron {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--gold);
+  transition: transform 0.15s ease;
+}
+
+.scenario-card[open] .scenario-chevron {
+  transform: rotate(180deg);
+}
+
+.scenario-body {
+  padding: 0 15px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.scenario-body ol {
+  margin: 11px 0 0;
+  padding-left: 19px;
+}
+
+.scenario-body li + li {
+  margin-top: 6px;
+}
+
+.scenario-check {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.scenario-check strong {
+  color: var(--text);
+}
+
+.preview-note {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.preview-note strong {
+  color: var(--text);
 }
 
 /* ==================== SITE MAP CARDS ==================== */
@@ -783,7 +883,7 @@ code {
   border-color: var(--danger-border);
 }
 
-/* ==================== FLOW STEPS ==================== */
+/* ==================== FLOW STEPS & ROLES TABLE ==================== */
 
 .flow-grid {
   display: grid;
@@ -823,6 +923,40 @@ code {
   margin: 0;
   font-size: 13px;
   color: var(--muted);
+}
+
+.roles-table-wrap {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-x: auto;
+  background: var(--panel-2);
+}
+
+.roles-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.roles-table th,
+.roles-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.roles-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.roles-table th {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--panel);
 }
 
 /* ==================== DOCUMENT DIRECTORY ==================== */
@@ -1016,6 +1150,33 @@ code {
   color: var(--text);
 }
 
+.manual-spoiler {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.manual-spoiler summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text);
+  user-select: none;
+}
+
+.manual-spoiler-body {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.manual-spoiler-body ol {
+  margin-top: 10px;
+}
+
 .prompt-card {
   padding: 13px 15px;
   border-radius: 11px;
@@ -1102,7 +1263,8 @@ code {
   }
 
   .pages-grid,
-  .docs-grid {
+  .docs-grid,
+  .scenarios-grid {
     grid-template-columns: 1fr;
   }
 }

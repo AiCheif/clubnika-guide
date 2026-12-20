@@ -223,6 +223,41 @@
     box.classList.remove('hidden');
   }
 
+  /* ==================== SCENARIOS HELPER ==================== */
+
+  function renderScenariosHtml(openFirst) {
+    return (
+      '<div class="scenarios-grid">' +
+      D.SCENARIOS.map(function (sc, idx) {
+        return (
+          '<details class="scenario-card"' + (openFirst && idx === 0 ? ' open' : '') + '>' +
+          '<summary>' +
+          '<span class="scenario-summary-copy">' +
+          '<strong>' + esc(sc.title) + '</strong>' +
+          '<small>' + esc(sc.subtitle) + '</small>' +
+          '</span>' +
+          '<span class="scenario-chevron" aria-hidden="true">▾</span>' +
+          '</summary>' +
+          '<div class="scenario-body">' +
+          '<ol>' +
+          sc.steps.map(function (step) { return '<li>' + step + '</li>'; }).join('') +
+          '</ol>' +
+          '<p class="scenario-check"><strong>Итог:</strong> ' + esc(sc.resultNote) + '</p>' +
+          '<div class="card-actions">' +
+          '<a class="btn btn-sm" href="' + esc(sc.studioUrl) + '" target="_blank" rel="noopener noreferrer">Открыть в Studio ↗</a>' +
+          (sc.extraStudioUrl
+            ? '<a class="ghost-btn btn-sm" href="' + esc(sc.extraStudioUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(sc.extraStudioLabel) + '</a>'
+            : '') +
+          '<a class="ghost-btn btn-sm" href="' + esc(sc.siteUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(sc.siteLabel) + '</a>' +
+          '</div>' +
+          '</div>' +
+          '</details>'
+        );
+      }).join('') +
+      '</div>'
+    );
+  }
+
   /* ==================== VIEW 1: SITE MAP ==================== */
 
   function renderMapView() {
@@ -241,6 +276,12 @@
       '</div>' +
       '</div>';
 
+    var previewNoteHtml =
+      '<p class="preview-note">' +
+      '<strong>Что показывают карточки ниже:</strong> опубликованный рабочий сайт. ' +
+      'Неопубликованный черновик (Draft) можно увидеть внутри Sanity Studio во вкладке <strong>«Предпросмотр»</strong> (доступна на страницах-синглтонах и общих блоках).' +
+      '</p>';
+
     var cardsHtml =
       '<div class="pages-grid">' +
       D.SITE_CARDS.map(function (card) {
@@ -254,7 +295,7 @@
           '<div class="shot-skeleton">' +
           '<span class="shot-skeleton-icon" aria-hidden="true">' + card.icon + '</span>' +
           '<strong>' + esc(card.title) + '</strong>' +
-          '<span>' + (hasPreview ? 'Загружается живое превью…' : 'Откройте документ в Sanity Studio') + '</span>' +
+          '<span>' + (hasPreview ? 'Загружается превью опубликованного сайта…' : 'Откройте документ в Sanity Studio') + '</span>' +
           '</div>' +
           '<a class="shot-overlay" href="' + esc(card.primary.url) + '" target="_blank" rel="noopener noreferrer">' +
           '<span class="shot-pill">Открыть в Studio ↗</span>' +
@@ -293,12 +334,14 @@
       '</div>' +
       '<div class="hero-controls">' +
       '<button type="button" class="ghost-btn btn-sm' + (state.livePreviews ? ' active' : '') + '" id="togglePreviewsBtn">' +
-      (state.livePreviews ? '👁 Живые превью: вкл' : '👁 Живые превью: выкл') +
+      (state.livePreviews ? '👁 Превью сайта: вкл' : '👁 Превью сайта: выкл') +
       '</button>' +
       '<button type="button" class="ghost-btn btn-sm" data-goto-tab="mcp">Настроить Любочку (MCP) →</button>' +
       '</div>' +
       '</div>' +
       quickHtml +
+      renderScenariosHtml(false) +
+      previewNoteHtml +
       cardsHtml
     );
   }
@@ -318,7 +361,7 @@
       iframe.loading = 'lazy';
       iframe.tabIndex = -1;
       iframe.setAttribute('aria-hidden', 'true');
-      iframe.title = 'Превью страницы';
+      iframe.title = 'Превью опубликованной страницы';
       iframe.addEventListener('load', function () {
         iframe.classList.add('is-loaded');
       });
@@ -367,7 +410,7 @@
       '<div class="hero">' +
       '<div>' +
       '<h1>Как работает Sanity и как не сломать сайт</h1>' +
-      '<p>Sanity Studio — единая база контента сайта. Все тексты, фото, новости, релизы и репертуар живут здесь. Сайт автоматически пересобирается после каждой публикации.</p>' +
+      '<p>Sanity Studio — единая база контента сайта. Важно различать два события: <strong>«Опубликовано в Sanity»</strong> и <strong>«Сайт обновился»</strong> — между ними проходит сборка сайта.</p>' +
       '</div>' +
       '<div class="hero-controls">' +
       '<a class="btn btn-sm" href="' + esc(D.CONFIG.studioUrl) + '" target="_blank" rel="noopener noreferrer">Открыть Sanity Studio ↗</a>' +
@@ -377,29 +420,32 @@
       '<div class="flow-grid">' +
       '<div class="flow-step">' +
       '<span class="step-num">1</span>' +
-      '<h3>Открываете документ</h3>' +
-      '<p>Через «Карту сайта» здесь или через левое меню папок в Sanity Studio.</p>' +
+      '<h3>Черновик (Draft)</h3>' +
+      '<p>Любая правка в Studio сохраняется автоматически как черновик. На живом сайте ничего не меняется. Черновик можно посмотреть во вкладке <strong>«Предпросмотр»</strong> (есть на синглтонах страниц и общих блоках).</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">2</span>' +
-      '<h3>Редактируете (Draft)</h3>' +
-      '<p>Любой ввод текста автоматически сохраняется в черновик. Живой сайт при этом ещё не меняется.</p>' +
+      '<h3>Опубликовано в Sanity</h3>' +
+      '<p>Когда всё проверено, нажмите зелёную кнопку <strong>Publish</strong>. Статус документа сменится на опубликованный — на этом этапе обновилась только база Sanity, но ещё не сам сайт.</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">3</span>' +
-      '<h3>Проверяете и жмёте Publish</h3>' +
-      '<p>Вкладка «Предпросмотр» в документе покажет страницу. Когда всё готово — нажмите зелёную кнопку <strong>Publish</strong> внизу справа.</p>' +
+      '<h3>Сборка сайта</h3>' +
+      '<p>Публикация в Sanity запускает автоматическую сборку сайта. Индикатор в верхней панели Studio показывает статус <em>последнего</em> запуска сборки в целом (это ориентир, а не гарантия по конкретному полю).</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">4</span>' +
-      '<h3>Сайт обновляется сам</h3>' +
-      '<p>После Publish запускается автосборка на GitHub Actions. Обычно правка появляется на сайте через <strong>1–2 минуты</strong>.</p>' +
+      '<h3>Сайт обновился (проверка)</h3>' +
+      '<p>Откройте нужную страницу на сайте, обновите её без кэша (<strong>Ctrl + Shift + R</strong>) и глазами проверьте именно то поле или карточку, которые вы меняли.</p>' +
       '</div>' +
       '</div>' +
 
       '<div class="callout is-ok">' +
-      '<strong>Не бойтесь ошибиться:</strong> в правом верхнем углу любого документа в Sanity Studio есть кнопка истории (<strong>Review changes / History</strong>). В ней видно, кто и когда менял каждое поле, и любую правку можно откатить назад в пару кликов.' +
+      '<strong>Не бойтесь ошибиться:</strong> в правом верхнем углу любого документа в Sanity Studio есть история изменений (<strong>Review changes / History</strong>). В ней видно, кто и когда менял каждое поле, и любую правку можно откатить назад.' +
       '</div>' +
+
+      '<h2 class="section-title">Пошаговые сценарии частых задач</h2>' +
+      renderScenariosHtml(false) +
 
       '<h2 class="section-title">Как устроена база: два типа документов</h2>' +
       '<div class="grid-2">' +
@@ -409,7 +455,7 @@
       '<ul>' +
       '<li>У каждого такого документа строго один экземпляр на весь сайт.</li>' +
       '<li>Их <strong>нельзя удалять и дублировать</strong> (в Studio эти кнопки скрыты для защиты).</li>' +
-      '<li>Внутри карточки документа поля разбиты на вкладки: «Шапка страницы», «Общие блоки», «SEO и репосты» и т. д.</li>' +
+      '<li>У синглтонов есть вкладка <strong>«Предпросмотр»</strong> рядом с «Редактором», чтобы смотреть черновик до публикации.</li>' +
       '</ul>' +
       '<div class="card-actions">' +
       '<button type="button" class="ghost-btn btn-sm" data-goto-docs="page">Посмотреть 14 страниц →</button>' +
@@ -434,15 +480,15 @@
       '</div>' +
       '</div>' +
 
-      '<h2 class="section-title">5 важных правил, которые экономят время</h2>' +
+      '<h2 class="section-title">Важные правила, которые экономят время</h2>' +
       '<div class="grid-2">' +
       '<div class="card">' +
       '<h3>1. Двойной выключатель баннера премьеры</h3>' +
       '<p>Баннер премьеры показывается на странице только тогда, когда включены <strong>оба</strong> переключателя: глобальный рубильник <code>showPremiereGlobally</code> в «Общих настройках сайта» и галочка «Анонс премьеры» во вкладке «Общие блоки» самой страницы.</p>' +
       '</div>' +
       '<div class="card">' +
-      '<h3>2. Ровно одна активная премьера</h3>' +
-      '<p>В «Списке авторских» (<code>release</code>) галочка «Текущая премьера сайта» (<code>isFeatured</code>) должна стоять только у <strong>одной</strong> песни. Перед включением новой снимите её у прежней и опубликуйте оба документа.</p>' +
+      '<h3>2. Максимум одна активная премьера</h3>' +
+      '<p>В «Списке авторских» (<code>release</code>) одновременно может быть активна <strong>максимум одна</strong> премьера (<code>isFeatured</code>) — но может не быть ни одной. Перед включением новой сначала снимите отметку с прежней песни и опубликуйте её.</p>' +
       '</div>' +
       '<div class="card">' +
       '<h3>3. Запрещённые короткие ссылки (shortSlug)</h3>' +
@@ -455,12 +501,12 @@
       '</div>' +
 
       '<div class="callout is-warn">' +
-      '<strong>5. Если правка не появилась на сайте — проверьте 4 пункта:</strong>' +
+      '<strong>Если правка не появилась на сайте — проверьте по шагам:</strong>' +
       '<ol style="margin:8px 0 0;padding-left:20px">' +
-      '<li>Нажата ли зелёная кнопка <strong>Publish</strong> (если внизу есть статус <em>Draft</em> — изменение ещё в черновике).</li>' +
-      '<li>Прошло ли 1–2 минуты на сборку сайта (индикатор сборки виден прямо в верхней панели Sanity Studio).</li>' +
-      '<li>Включены ли нужные галочки в блоках страницы и в <code>siteSettings</code>.</li>' +
-      '<li>Обновите страницу сайта без кэша: <strong>Ctrl + Shift + R</strong> (или откройте в режиме инкогнито на телефоне).</li>' +
+      '<li><strong>Статус документа в Sanity:</strong> убедитесь, что нажата зелёная кнопка <strong>Publish</strong> и у документа больше нет пометки <em>Draft</em>.</li>' +
+      '<li><strong>Статус сборки:</strong> посмотрите индикатор в верхней панели Sanity Studio — завершился ли последний запуск сборки после вашей публикации (если сборка упала с ошибкой, напишите администратору).</li>' +
+      '<li><strong>Условия показа:</strong> включены ли нужные галочки (например, <code>showPremiereGlobally</code> в <code>siteSettings</code> и блок на самой странице, либо флаг <code>hidden</code> не включён у ролика/момента).</li>' +
+      '<li><strong>Кэш браузера:</strong> откройте нужную страницу сайта и обновите её жёстко — <strong>Ctrl + Shift + R</strong> (или проверьте во вкладке инкогнито).</li>' +
       '</ol>' +
       '</div>'
     );
@@ -546,43 +592,47 @@
       '<div class="hero">' +
       '<div>' +
       '<h1>Любочка, Sanity MCP и командный навык</h1>' +
-      '<p>Как дать Любочке (ChatGPT) или другому ИИ безопасный доступ к базе сайта: чтобы она сама проверяла страницы, находила дубли и собирала черновики, но ничего не публиковала без вашего взгляда.</p>' +
+      '<p>Как подключить Любочку (ChatGPT) или другой ИИ к базе сайта в Sanity: чтобы она сама проверяла страницы, искала дубли и помогала собирать черновики.</p>' +
       '</div>' +
       '</div>' +
 
-      '<h2 class="section-title" style="margin-top:4px">Зачем вообще нужен MCP?</h2>' +
+      '<h2 class="section-title" style="margin-top:4px">Зачем нужен MCP и чем он отличается от навыка?</h2>' +
       '<div class="grid-3">' +
       '<div class="card">' +
       '<h3>Обычный чат (без MCP)</h3>' +
-      '<p class="muted">Любочка не видит сайт — приходится копировать тексты руками туда-сюда. Она не знает, какие песни уже есть в репертуаре, и может перепутать поле или название.</p>' +
+      '<p class="muted">Любочка не видит базу сайта — приходится копировать тексты руками. Она не знает, какие песни уже есть в репертуаре и что сейчас опубликовано.</p>' +
       '</div>' +
       '<div class="card">' +
-      '<h3>С подключённым Sanity MCP</h3>' +
-      '<p class="muted">Любочка сама читает актуальные страницы и черновики, проверяет опечатки, добавляет песни в репертуар без дублей и готовит черновики новостей, релизов и моментов.</p>' +
+      '<h3>Sanity MCP (доступ и права)</h3>' +
+      '<p class="muted">Даёт Любочке подключение к Sanity под вашим аккаунтом. Именно <strong>роль в Sanity</strong> технически определяет, может ли она только читать, править черновики или публиковать.</p>' +
       '</div>' +
       '<div class="card">' +
-      '<h3>Безопасность через навык</h3>' +
-      '<p class="muted">Навык запрещает Любочке нажимать Publish и удалять страницы. После правки она показывает сводку <strong>«Было → Стало»</strong> и даёт прямую ссылку на черновик в Studio.</p>' +
+      '<h3>Командный навык (правила)</h3>' +
+      '<p class="muted">Задаёт правила поведения: наш ID проекта, карту 25 документов, запрет удалять синглтоны, проверку дублей, сводку <strong>«Было → Стало»</strong> и ссылку на черновик в Studio.</p>' +
       '</div>' +
       '</div>' +
 
-      '<h2 class="section-title">Шаг 1. Доступ в Sanity (делается один раз)</h2>' +
+      '<h2 class="section-title">Шаг 1. Доступ и роль в Sanity (делается один раз)</h2>' +
       '<div class="card">' +
-      '<p>Перед подключением MCP у вашего аккаунта должен быть доступ к проекту Sanity <code>' + esc(D.CONFIG.projectId) + '</code> (датасет <code>' + esc(D.CONFIG.dataset) + '</code>, роль <strong>Editor</strong>).</p>' +
+      '<p>При подключении MCP действуют ровно те права, которые назначены вашему аккаунту в проекте <code>' + esc(D.CONFIG.projectId) + '</code> (датасет <code>' + esc(D.CONFIG.dataset) + '</code>). Навык задаёт правила работы, а реальные границы доступа контролирует сам Sanity:</p>' +
+      '<div class="roles-table-wrap">' +
+      '<table class="roles-table">' +
+      '<thead><tr><th>Роль в Sanity</th><th>Что сможет делать Любочка</th><th>Кому подходит</th></tr></thead>' +
+      '<tbody>' +
+      '<tr><td><code>Viewer</code></td><td>Только чтение: проверять тексты, искать опечатки, сверять репертуар и черновики. Записать ничего не сможет.</td><td>Безопасный старт, если нужны только советы и аудит.</td></tr>' +
+      '<tr><td><code>Contributor</code></td><td>Чтение и работа с <strong>черновиками</strong> без права нажимать Publish (если роль доступна на текущем тарифе проекта).</td><td>Оптимальный режим для ИИ-помощника с черновиками.</td></tr>' +
+      '<tr><td><code>Editor</code></td><td>Полное редактирование и публикация. В этом режиме особенно важно держать включённым командный навык, чтобы ИИ не публиковал сам.</td><td>Модератору для ручной работы в Sanity Studio и публикации.</td></tr>' +
+      '</tbody>' +
+      '</table>' +
+      '</div>' +
       '<ol>' +
       '<li>Примите приглашение от администратора на почту и один раз войдите в <a href="' + esc(D.CONFIG.studioUrl) + '" target="_blank" rel="noopener noreferrer">Sanity Studio ↗</a>.</li>' +
-      '<li>Запомните способ входа (Google, GitHub или email) — именно им нужно будет авторизоваться при подключении MCP.</li>' +
+      '<li>Запомните способ входа (Google, GitHub или email) — именно им нужно будет авторизоваться на шаге 2.</li>' +
       '</ol>' +
       '</div>' +
 
-      '<h2 class="section-title">Шаг 2. Подключить официальный Sanity MCP</h2>' +
+      '<h2 class="section-title">Шаг 2. Подключить Sanity MCP</h2>' +
       '<div class="card">' +
-      '<p>Адрес официального сервера Sanity MCP (одинаковый для ChatGPT, Claude, Gemini и Cursor):</p>' +
-      '<div class="copy-bar">' +
-      '<code>' + esc(D.CONFIG.mcpUrl) + '</code>' +
-      '<button type="button" class="btn btn-sm" id="copyMcpUrlBtn">Скопировать адрес MCP</button>' +
-      '</div>' +
-
       '<div class="client-tabs" role="tablist" aria-label="Выбор ИИ-клиента">' +
       D.MCP_CLIENTS.map(function (c) {
         var active = c.id === activeClient.id;
@@ -598,6 +648,26 @@
       '<ol>' +
       activeClient.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
       '</ol>' +
+
+      (activeClient.manualSteps
+        ? '<details class="manual-spoiler">' +
+          '<summary>' + esc(activeClient.manualTitle) + '</summary>' +
+          '<div class="manual-spoiler-body">' +
+          '<p class="muted" style="margin-top:10px">' + esc(activeClient.manualNote) + '</p>' +
+          '<div class="copy-bar">' +
+          '<code>' + esc(D.CONFIG.mcpUrl) + '</code>' +
+          '<button type="button" class="btn btn-sm" id="copyMcpUrlBtn">Скопировать адрес MCP</button>' +
+          '</div>' +
+          '<ol>' +
+          activeClient.manualSteps.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
+          '</ol>' +
+          '</div>' +
+          '</details>'
+        : '<div class="copy-bar">' +
+          '<code>' + esc(D.CONFIG.mcpUrl) + '</code>' +
+          '<button type="button" class="btn btn-sm" id="copyMcpUrlBtn">Скопировать адрес MCP</button>' +
+          '</div>') +
+
       (activeClient.tip ? '<div class="callout is-ok" style="margin-bottom:0">' + activeClient.tip + '</div>' : '') +
       (activeClient.code
         ? '<pre class="code-block">' + esc(activeClient.code) + '</pre>' +
@@ -607,7 +677,7 @@
 
       '<h2 class="section-title">Шаг 3. Установить командный навык для Любочки</h2>' +
       '<div class="card">' +
-      '<p><strong>Почему одного MCP недостаточно:</strong> MCP даёт доступ к инструментам Sanity, но сам по себе не знает, какой проект наш (<code>' + esc(D.CONFIG.projectId) + '</code>), какие 19 страниц нельзя удалять, и что публиковать без проверки нельзя. <strong>Навык</strong> — это готовые правила, которые делают работу точной и безопасной, сохраняя живой стиль общения Любочки.</p>' +
+      '<p><strong>Зачем нужен навык:</strong> Sanity MCP сам по себе не знает наш <code>projectId</code> (<code>' + esc(D.CONFIG.projectId) + '</code>), структуру 25 документов, запрещённые адреса и тон «Клубничной семьи». Навык задаёт эти правила поведения и при этом сохраняет привычный живой стиль общения Любочки.</p>' +
       '<div class="card-actions">' +
       '<button type="button" class="btn btn-lg" id="copySkillBtn">📋 Скопировать навык для Любочки</button>' +
       '<button type="button" class="ghost-btn" id="downloadSkillBtn">⬇ Скачать файлом (.md)</button>' +
@@ -619,12 +689,15 @@
       '</details>' +
       '</div>' +
 
-      '<h2 class="section-title">Шаг 4. Проверить подключение в 1 клик</h2>' +
+      '<h2 class="section-title">Шаг 4. Проверить подключение одним запросом</h2>' +
       '<div class="card">' +
-      '<p>Отправьте Любочке этот безопасный тестовый запрос (строго режим чтения). Если она назовёт точные цифры репертуара, текущую премьеру и список черновиков — всё настроено идеально:</p>' +
+      '<p>Отправьте Любочке этот короткий проверочный запрос (строго чтение). Ответ легко сверить за 5 секунд в Sanity Studio в разделе <strong>Новости → Список новостей</strong>:</p>' +
       '<div class="prompt-card">' +
       '<p class="prompt-quote">«' + esc(D.TEST_PROMPT) + '»</p>' +
-      '<div><button type="button" class="btn btn-sm" id="copyTestPromptBtn">Скопировать тестовый запрос</button></div>' +
+      '<div class="card-actions" style="margin-top:0">' +
+      '<button type="button" class="btn btn-sm" id="copyTestPromptBtn">Скопировать тестовый запрос</button>' +
+      '<a class="ghost-btn btn-sm" href="' + esc(D.openStructure('newsGroup;newsList')) + '" target="_blank" rel="noopener noreferrer">Сверить в Studio ↗</a>' +
+      '</div>' +
       '</div>' +
 
       '<h3 style="margin-top:18px">О чём можно просить Любочку каждый день</h3>' +
@@ -758,7 +831,7 @@
         state.livePreviews = !state.livePreviews;
         saveBool('clubnika-guide:live-previews', state.livePreviews);
         renderView();
-        showToast(state.livePreviews ? 'Живые превью включены' : 'Живые превью отключены');
+        showToast(state.livePreviews ? 'Превью сайта включены' : 'Превью сайта отключены');
         return;
       }
 
