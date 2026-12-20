@@ -17,15 +17,13 @@
 
 ## Переключение адреса сайта для превью
 
-По умолчанию превью карточек и ссылки ведут на `https://clubnika.pages.dev`. Чтобы посмотреть локальную сборку или тестовый стенд без правок кода, добавьте параметр `?site=`, например:
-- локальный Astro dev-сервер: `?site=http://localhost:4321#map`
-- превью-ветка Cloudflare Pages: `?site=https://preview.clubnika.pages.dev#map`
+По умолчанию превью карточек и ссылки ведут на `https://clubnika.pages.dev`. Чтобы посмотреть другую сборку без правок кода, добавьте параметр `?site=` с реальным адресом стенда, например локальный Astro dev-сервер: `?site=http://localhost:4321#map`. Ссылки «На сайте» при этом сработают; окно превью карточки с чужого origin (в том числе с GitHub Pages на localhost) браузер часто не открывает.
 
 ## Почему навык Любочки отличается от `SKILL.md` в `clubnika-sanity`
 
 Навык для Любочки (`lubochka-skill.md`) — урезанный командный вариант `SKILL.md` из `clubnika-sanity`: только черновики.
 
-- В приватном `clubnika-sanity/.agents/skills/clubnika-sanity-mcp/SKILL.md` описан **разработческий** навык (там разрешена публикация по прямому поручению, есть команды `npm run typegen` и ссылки на локальные репозитории).
+- В приватных копиях `clubnika-sanity/.agents/skills/clubnika-sanity-mcp/SKILL.md` и `clubnika-astro-test/.agents/skills/clubnika-sanity-mcp/SKILL.md` описан **разработческий** навык (там разрешена публикация по прямому поручению, есть команды `npm run typegen` и ссылки на локальные репозитории).
 - В `lubochka-skill.md` лежит **командная** инструкция для Любочки (ChatGPT): она сохраняет её живой стиль общения, задаёт белый список инструментов Sanity MCP и всегда оставляет нажатие `Publish` человеку в Sanity Studio.
 
 ## Чек-лист обновления при изменении схемы Sanity

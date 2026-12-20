@@ -526,11 +526,11 @@
       '<div class="callout is-ok">' +
       '<strong>Переключатель режима в правом верхнем углу Studio (Drafts / Published):</strong> ' +
       '<strong>Drafts</strong> (по умолчанию) — рабочий режим: видны черновики поверх опубликованных версий и работает папка «Черновики». ' +
-      '<strong>Published</strong> — режим «как сейчас на сайте»: черновики скрыты, папка «Черновики» выглядит пустой, а любая правка всё равно уйдёт в черновик. Держите выбранным <strong>Drafts</strong>.' +
+      '<strong>Published</strong> — режим «как сейчас на сайте»: черновики скрыты, папка «Черновики» выглядит пустой, документы в этом режиме не редактируются. Для правки переключитесь на <strong>Drafts</strong>.' +
       '</div>' +
 
       '<div class="callout is-ok">' +
-      '<strong>Не бойтесь ошибиться:</strong> в правом верхнем углу любого документа в Sanity Studio есть история изменений (<strong>Review changes / History</strong>). В ней видно, кто и когда менял каждое поле, и любую правку можно откатить назад.' +
+      '<strong>Не бойтесь ошибиться:</strong> в правом верхнем углу любого документа в Sanity Studio есть история изменений (<strong>Review changes / History</strong>). В ней видно, кто и когда менял каждое поле, и любую правку можно откатить назад. Если уже нажали <strong>Publish</strong> и на сайте оказалось не то, откройте History, верните нужную версию, снова нажмите <strong>Publish</strong> и после сборки проверьте страницу. Любочка публикацию и сайт сама не откатывает — она даст ссылку в Studio.' +
       '</div>' +
 
       '<h2 class="section-title">Пошаговые сценарии частых задач</h2>' +
@@ -784,7 +784,8 @@
       '<a class="ghost-btn" href="' + esc(D.CONFIG.skillFileUrl) + '" download="clubnika-lubochka-skill.md">⬇ Скачать файлом (.md)</a>' +
       '<span class="pill" id="skillMeta">Версия ' + esc(D.CONFIG.skillVersion) + '</span>' +
       '</div>' +
-      '<p class="muted" style="margin-top:11px;font-size:13px">Куда вставить в ChatGPT: откройте проект <strong>«Сайт Клубники»</strong> (или настройки Custom GPT Любочки) → <strong>Инструкции</strong> → вставьте скопированный текст и сохраните.</p>' +
+      '<p class="muted" style="margin-top:11px;font-size:13px">Куда вставить в ChatGPT: откройте проект <strong>«Сайт Клубники»</strong> (или настройки Custom GPT Любочки) → <strong>Инструкции</strong> → вставьте скопированный текст и сохраните. В Claude и Gemini вставьте тот же текст в инструкции проекта, Gem или в начало чата.</p>' +
+      '<p class="muted" style="margin-top:8px;font-size:13px">Если навык уже стоит в чате, откройте свою копию и сверьте строку <strong>Версия:</strong> с версией на этой странице. Если номера различаются, скопируйте навык заново и замените старый текст целиком.</p>' +
       '<details class="skill-preview">' +
       '<summary>Посмотреть полный текст навыка (lubochka-skill.md)</summary>' +
       '<pre id="skillPreviewPre"></pre>' +
