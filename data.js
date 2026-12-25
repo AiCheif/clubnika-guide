@@ -41,13 +41,13 @@
     manageUrl: MANAGE_URL,
     verifiedMonth: 'декабрь 2026',
     skillFileUrl: 'lubochka-skill.md',
-    skillVersion: '2026-12-20.7',
+    skillVersion: '2026-12-25.1',
   };
 
   var TABS = [
     { id: 'map', icon: '🗺', label: 'Карта сайта' },
     { id: 'sanity', icon: '🗂', label: 'Как работает Sanity' },
-    { id: 'docs', icon: '📚', label: 'Все документы', badge: '25' },
+    { id: 'docs', icon: '📚', label: 'Все документы', badge: '26' },
     { id: 'mcp', icon: '✨', label: 'Любочка, MCP и навык' },
   ];
 
@@ -189,7 +189,7 @@
       icon: '🎤',
       title: 'Авторские песни и премьера',
       path: '/originals/',
-      summary: 'Каталог авторских песен Ники, отдельные страницы песен (/originals/<slug>/), страницы роликов челленджа (/originals/<slug>/clips/, пока showFanClips не выключен явно и у песни есть страница) и выбор активной премьеры.',
+      summary: 'Каталог авторских песен Ники, отдельные страницы песен (/originals/<slug>/) с текстом и индивидуальным оформлением songDesign, страницы роликов челленджа (/originals/<slug>/clips/, пока showFanClips не выключен явно и у песни есть страница) и выбор активной премьеры.',
       studioPath: 'Авторские → Каталог / Страница / Список авторских',
       primary: { label: 'Список авторских (release)', url: openStructure('originalsGroup;originalsList') },
       extras: [
@@ -197,7 +197,7 @@
         { label: 'Шаблон песни и роликов (/originals/<slug>/clips/)', url: editSingleton('originalSongPage') },
         { label: 'Скрытые из каталога', url: openStructure('originalsGroup;originalsHiddenList') },
       ],
-      keywords: 'авторские песни релизы премьера обложка аудио пресейв bandlink boosty сниппеты клипы челлендж скрытые release originalsPage originalSongPage',
+      keywords: 'авторские песни релизы премьера обложка аудио текст lyrics пресейв bandlink boosty сниппеты клипы челлендж скрытые дизайн оформление songDesign release originalsPage originalSongPage',
     },
     {
       id: 'videos',
@@ -221,14 +221,14 @@
       icon: '📄',
       title: 'Посадочные SEO-страницы песен',
       path: '/music/cause-you-are-young/',
-      summary: 'Отдельные страницы переводов и каверов для поиска: плеер (YouTube/VK/TikTok), факты, статья, отзывы, FAQ и флаг индексации. Создать черновик можно также кнопкой «Создать страницу песни» в карточке ролика.',
+      summary: 'Отдельные страницы переводов и каверов для поиска: плеер (YouTube/VK/TikTok), факты, статья, отзывы, FAQ, журнальное оформление songDesign и флаг индексации. Создать черновик можно также кнопкой «Создать страницу песни» в карточке ролика.',
       studioPath: 'Посадочные → Шаблон посадочной / Список посадочных',
       primary: { label: 'Список посадочных (songPage)', url: openStructure('landingsGroup;landingsList') },
       extras: [
         { label: 'Общий шаблон (songPageTemplate)', url: editSingleton('songPageTemplate') },
         { label: 'Без индексации', url: openStructure('landingsGroup;landingsNoindexList') },
       ],
-      keywords: 'посадочные seo страницы переводы каверы индексация index noindex без индексации faq отзывы songPage songPageTemplate music',
+      keywords: 'посадочные seo страницы переводы каверы индексация index noindex без индексации faq отзывы оформление дизайн songDesign songPage songPageTemplate music',
     },
     {
       id: 'news',
@@ -316,14 +316,15 @@
       title: 'Общий дизайн, меню и подвал',
       path: '/',
       noLivePreview: true,
-      summary: 'Имя и логотип в шапке, пункты главного меню, подвал, глобальный рубильник премьеры, цветовые темы, шрифты, видеоплощадки и CSS.',
-      studioPath: 'Общие настройки сайта (в самом низу меню Studio)',
+      summary: 'Имя и логотип в шапке, пункты главного меню, подвал, глобальный рубильник премьеры, цветовые темы, шрифты, видеоплощадки, CSS и «Манифест вкуса (ИИ)».',
+      studioPath: 'Общие настройки сайта / Манифест вкуса (ИИ) (в самом низу меню Studio)',
       primary: { label: 'Общие настройки (siteSettings)', url: editSingleton('siteSettings') },
       extras: [
+        { label: 'Манифест вкуса (ИИ)', url: editSingleton('aiDesignManifesto') },
         { label: 'Ссылки перед подвалом', url: editSingleton('blockPlatformLinks') },
         { label: 'Панель эфиров', url: editSingleton('blockLive') },
       ],
-      keywords: 'настройки дизайн темы цвета шрифты меню шапка подвал логотип css видеоплощадки премьера рубильник siteSettings',
+      keywords: 'настройки дизайн темы цвета шрифты меню шапка подвал логотип css видеоплощадки премьера рубильник манифест вкуса ии siteSettings aiDesignManifesto',
     },
   ];
 
@@ -477,7 +478,7 @@
       keywords: 'моменты эфиров фильтры шапка',
     },
 
-    // --- 5 общих блоков и настроек (синглтоны) ---
+    // --- 6 общих блоков, настроек и правил ИИ (синглтоны) ---
     {
       id: 'siteSettings',
       group: 'block',
@@ -530,6 +531,17 @@
       url: editSingleton('blockOriginalsCard'),
       keywords: 'блок авторские песни эквалайзер прослушивание отрывки подключаемые модули',
     },
+    {
+      id: 'aiDesignManifesto',
+      group: 'block',
+      title: 'Манифест вкуса (ИИ)',
+      studioPath: 'Манифест вкуса (ИИ)',
+      sitePath: 'Правила оформления песен для ИИ',
+      desc: 'Единый стандарт вкуса для ИИ при оформлении страниц песен: режим «Афиша релиза» (/originals/), «Журнальная полоса» (/music/), стоп-лист, техническая гигиена и 7-пунктовый чек-лист приёмки.',
+      gotcha: 'На публичный сайт напрямую не влияет, но его обязательно читают ИИ-помощники перед оформлением любой песни.',
+      url: editSingleton('aiDesignManifesto'),
+      keywords: 'манифест вкуса ии дизайн оформление песен стоп-лист чек-лист критик songDesign aiDesignManifesto',
+    },
 
     // --- 6 коллекций ---
     {
@@ -538,10 +550,10 @@
       title: 'Список авторских',
       studioPath: 'Авторские → Список авторских',
       sitePath: '/originals/<slug>/, /originals/<slug>/clips/ (и редирект /release/)',
-      desc: 'Авторские песни Ники: обложка, даты, площадки, пресейвы, аудио-отрывки, видео-сниппеты, история, челлендж и индивидуальный дизайн.',
+      desc: 'Авторские песни Ники: обложка, даты, площадки, пресейвы, аудио-отрывки, текст песни (lyrics), видео-сниппеты, история, челлендж и конструктор оформления songDesign (атмосфера, слои декора, раскладка, обложка, шрифты, эпиграф, эффекты, видео-цикл, записка от Ники и кадры со съёмок).',
       gotcha: 'Дата выхода — дата и время; пока она в будущем, страница в режиме пресейва и в указанный момент переключается сама. Ключевые флаги: isFeatured (максимум одна активная премьера, либо ни одной; баннер и меню ведут на /originals/<slug>/, а /release/ — служебный редирект), hasPage (без него и без isFeatured страницы песни не будет), showInCatalog (скрытые видны в «Авторские → Скрытые из каталога»; у активной премьеры с isFeatured песня остаётся в каталоге и со страницей даже при выключенных showInCatalog и hasPage), showFanClips (страница /originals/<slug>/clips/ есть, пока поле не равно false — в том числе если его нет у старой песни — и у песни есть страница; чтобы убрать ролики, поставьте явный false), availableForOrder (добавляет песню в /songs/). Поле shortSlug создаёт короткий редирект /<shortSlug>/ и не должно совпадать с системными путями (about, data, moments, news, originals, release, signs, songs, streams, support, videos, video-player, music, index, 404).',
       url: openStructure('originalsGroup;originalsList'),
-      keywords: 'авторские песни релиз премьера isFeatured hasPage showInCatalog showFanClips availableForOrder slug shortSlug обложка аудио пресейв сниппеты скрытые',
+      keywords: 'авторские песни релиз премьера isFeatured hasPage showInCatalog showFanClips availableForOrder slug shortSlug обложка аудио текст lyrics пресейв сниппеты скрытые дизайн оформление songDesign декор записка кадры',
     },
     {
       id: 'shortVideo',
@@ -560,10 +572,10 @@
       title: 'Список посадочных',
       studioPath: 'Посадочные → Список посадочных',
       sitePath: '/music/<slug>/',
-      desc: 'Отдельные SEO-страницы переводов и каверов: видео (YouTube/VK/TikTok), вступление, факты, статья, отзывы зрителей, FAQ и флаг indexed.',
+      desc: 'Отдельные SEO-страницы переводов и каверов: видео (YouTube/VK/TikTok), вступление, факты, статья, отзывы зрителей, FAQ, сдержанное журнальное оформление songDesign («Журнальная полоса») и флаг indexed.',
       gotcha: 'Slug должен быть уникальным (строчная латиница, цифры и одиночные дефисы). Абзацы в тексте раздела статьи разделяйте пустой строкой. Неоткрытые страницы удобно проверять в разделе «Посадочные → Без индексации». Не путать с авторскими песнями (release).',
       url: openStructure('landingsGroup;landingsList'),
-      keywords: 'посадочные seo переводы каверы статьи faq отзывы indexed noindex без индексации',
+      keywords: 'посадочные seo переводы каверы статьи faq отзывы indexed noindex без индексации оформление дизайн songDesign',
     },
     {
       id: 'news',

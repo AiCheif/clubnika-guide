@@ -241,12 +241,12 @@
     if (!hits.length) {
       box.innerHTML =
         '<div class="search-results-head"><span>Ничего не нашлось по запросу «' + esc(query) + '»</span></div>' +
-        '<p class="muted" style="margin:0;font-size:13.5px">Попробуйте другие слова: <code>цены</code>, <code>премьера</code>, <code>расписание</code>, <code>репертуар</code>, <code>галерея</code>, <code>tiktok</code>, <code>подвал</code>.</p>';
+        '<p class="muted" style="margin:0;font-size:13.5px">Попробуйте другие слова: <code>цены</code>, <code>премьера</code>, <code>расписание</code>, <code>репертуар</code>, <code>галерея</code>, <code>tiktok</code>, <code>подвал</code>, <code>манифест</code>.</p>';
       box.classList.remove('hidden');
       return;
     }
 
-    var groupLabels = { page: 'Страница', block: 'Общий блок', collection: 'Коллекция' };
+    var groupLabels = { page: 'Страница', block: 'Общий блок / настройки', collection: 'Коллекция' };
     var groupClass = { page: 'is-page', block: 'is-block', collection: 'is-collection' };
 
     box.innerHTML =
@@ -505,7 +505,7 @@
       '<div class="flow-step">' +
       '<span class="step-num">1</span>' +
       '<h3>Черновик (Draft)</h3>' +
-      '<p>Любая правка в Studio сохраняется автоматически как черновик (все неопубликованные правки собраны в папке <strong>«Черновики → Все черновики»</strong>). Черновик можно посмотреть во вкладке <strong>«Предпросмотр»</strong> (есть на синглтонах, общих блоках и в коллекциях <code>release</code>, <code>songPage</code>, <code>news</code>).</p>' +
+      '<p>Любая правка в Studio сохраняется автоматически как черновик (все неопубликованные правки собраны в папке <strong>«Черновики → Все черновики»</strong>). Черновик можно посмотреть во вкладке <strong>«Предпросмотр»</strong> (есть на синглтонах страниц, общих блоках и в коллекциях <code>release</code>, <code>songPage</code>, <code>news</code>).</p>' +
       '</div>' +
       '<div class="flow-step">' +
       '<span class="step-num">2</span>' +
@@ -551,8 +551,8 @@
       '<h2 class="section-title">Как устроены блоки на страницах и база документов</h2>' +
       '<div class="grid-2">' +
       '<div class="card">' +
-      '<h3>19 синглтонов (страницы и общие блоки)</h3>' +
-      '<p class="muted">14 настроек страниц + 5 общих блоков и настроек сайта (<code>siteSettings</code>, <code>blockLive</code>, <code>blockPlatformLinks</code>, <code>blockTvCard</code>, <code>blockOriginalsCard</code>).</p>' +
+      '<h3>20 синглтонов (страницы, общие блоки и правила ИИ)</h3>' +
+      '<p class="muted">14 настроек страниц + 6 общих блоков и настроек (<code>siteSettings</code>, <code>blockLive</code>, <code>blockPlatformLinks</code>, <code>blockTvCard</code>, <code>blockOriginalsCard</code>, <code>aiDesignManifesto</code>).</p>' +
       '<ul>' +
       '<li>У каждого такого документа строго один экземпляр на весь сайт — их <strong>нельзя удалять и дублировать</strong>.</li>' +
       '<li>На каждой странице во вкладке <strong>«Общие блоки»</strong> есть 4 сквозных тумблера: <strong>Анонс премьеры</strong>, <strong>Панель эфиров</strong>, <strong>Ссылки перед подвалом</strong> и <strong>Плавающая кнопка «Доброе слово»</strong>.</li>' +
@@ -560,7 +560,7 @@
       '</ul>' +
       '<div class="card-actions">' +
       '<button type="button" class="ghost-btn btn-sm" data-goto-docs="page">Посмотреть 14 страниц →</button>' +
-      '<button type="button" class="ghost-btn btn-sm" data-goto-docs="block">Посмотреть 5 блоков →</button>' +
+      '<button type="button" class="ghost-btn btn-sm" data-goto-docs="block">Посмотреть 6 блоков →</button>' +
       '</div>' +
       '</div>' +
 
@@ -568,9 +568,9 @@
       '<h3>6 коллекций (списки карточек)</h3>' +
       '<p class="muted">Списки однотипных записей, которые можно свободно добавлять, редактировать и скрывать. Для <code>release</code>, <code>songPage</code> и <code>news</code> в Studio тоже есть вкладка «Предпросмотр».</p>' +
       '<ul>' +
-      '<li><code>release</code> — авторские песни Ники (обложка, аудио, площадки, премьера).</li>' +
+      '<li><code>release</code> — авторские песни Ники (обложка, аудио, текст, площадки, премьера и конструктор оформления <code>songDesign</code>).</li>' +
       '<li><code>shortVideo</code> — короткие ролики YouTube Shorts, VK Клипы и TikTok (в карточке есть кнопка <strong>«Создать страницу песни»</strong>).</li>' +
-      '<li><code>songPage</code> — SEO-страницы переводов и каверов.</li>' +
+      '<li><code>songPage</code> — SEO-страницы переводов и каверов (плюс сдержанное журнальное оформление <code>songDesign</code>).</li>' +
       '<li><code>news</code> — новости сайта, ВК, Telegram и YouTube.</li>' +
       '<li><code>repertoireArtist</code> — исполнители и их песни для заказа.</li>' +
       '<li><code>streamMoment</code> — весёлые и трогательные моменты эфиров.</li>' +
@@ -626,7 +626,7 @@
     var filters = [
       { id: 'all', label: 'Все (' + counts.all + ')' },
       { id: 'page', label: 'Страницы (' + counts.page + ')' },
-      { id: 'block', label: 'Общие блоки (' + counts.block + ')' },
+      { id: 'block', label: 'Общие блоки и настройки (' + counts.block + ')' },
       { id: 'collection', label: 'Коллекции (' + counts.collection + ')' },
     ];
 
@@ -634,14 +634,14 @@
       return state.docGroup === 'all' || d.group === state.docGroup;
     });
 
-    var groupLabels = { page: 'Страница · синглтон', block: 'Общий блок · синглтон', collection: 'Коллекция · список' };
+    var groupLabels = { page: 'Страница · синглтон', block: 'Блок / настройки · синглтон', collection: 'Коллекция · список' };
     var groupClass = { page: 'is-page', block: 'is-block', collection: 'is-collection' };
 
     return (
       '<div class="hero">' +
       '<div>' +
       '<h1>Полный справочник документов Sanity</h1>' +
-      '<p>Все 19 синглтонов и 6 коллекций датасета <code>' + esc(D.CONFIG.projectId) + ' / ' + esc(D.CONFIG.dataset) + '</code> с точным расположением в меню Sanity Studio.</p>' +
+      '<p>Все 20 синглтонов и 6 коллекций датасета <code>' + esc(D.CONFIG.projectId) + ' / ' + esc(D.CONFIG.dataset) + '</code> с точным расположением в меню Sanity Studio.</p>' +
       '</div>' +
       '</div>' +
 
@@ -709,7 +709,7 @@
       '</div>' +
       '<div class="card">' +
       '<h3>Командный навык (правила)</h3>' +
-      '<p class="muted">Задаёт правила поведения: наш ID проекта, белый список инструментов, карту 25 документов, проверки дублей и валидацию черновика, сводку <strong>«Было → Стало»</strong> и ссылку в Studio.</p>' +
+      '<p class="muted">Задаёт правила поведения: наш ID проекта, белый список инструментов, карту 26 документов, проверки дублей и валидацию черновика, сводку <strong>«Было → Стало»</strong> и ссылку в Studio.</p>' +
       '</div>' +
       '</div>' +
 
@@ -779,7 +779,7 @@
 
       '<h2 class="section-title">Шаг 3. Установить командный навык для Любочки</h2>' +
       '<div class="card">' +
-      '<p><strong>Зачем нужен навык:</strong> Sanity MCP сам по себе не знает наш <code>projectId</code> (<code>' + esc(D.CONFIG.projectId) + '</code>), структуру 25 документов, белый список разрешённых действий, работу с ревизиями и тон «Клубничной семьи». Навык задаёт эти правила поведения и при этом сохраняет привычный живой стиль общения Любочки. Публикация по этому навыку всегда остаётся за человеком в Sanity Studio.</p>' +
+      '<p><strong>Зачем нужен навык:</strong> Sanity MCP сам по себе не знает наш <code>projectId</code> (<code>' + esc(D.CONFIG.projectId) + '</code>), структуру 26 документов, белый список разрешённых действий, работу с ревизиями, правила оформления песен и тон «Клубничной семьи». Навык задаёт эти правила поведения и при этом сохраняет привычный живой стиль общения Любочки. Публикация по этому навыку всегда остаётся за человеком в Sanity Studio.</p>' +
       '<div class="card-actions" style="align-items:center">' +
       '<button type="button" class="btn btn-lg" id="copySkillBtn">📋 Скопировать навык для Любочки</button>' +
       '<a class="ghost-btn" href="' + esc(D.CONFIG.skillFileUrl) + '" download="clubnika-lubochka-skill.md">⬇ Скачать файлом (.md)</a>' +
